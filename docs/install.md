@@ -83,7 +83,7 @@ LICENSE                                  GPL-2.0-or-later
 THIRD-PARTY-LICENSES.txt                 the licence and notices of every package compiled in
 ```
 
-Keep `shakedown.exe` and `@shakedown\` together: the binary finds the addon next to itself. You never list `@shakedown` in your project file; every session loads it after your mods. A release holds no fixture mods; they are for the framework's own tests and come with an install from source.
+Keep `shakedown.exe` and `@shakedown\` together: the binary finds the addon next to itself. You never list `@shakedown` in your project file; every session loads it after your mods.
 
 Shakedown is licensed GPL-2.0-or-later. `shakedown.exe` includes `rmcp`, which is Apache-2.0 only, so that binary is distributed under the terms of GPL version 3. The licence covers Shakedown's code; what you may do with Arma 3 is still set by the game's EULA.
 
@@ -129,13 +129,13 @@ A project gets one folder, `.shakedown\`, with a `.gitignore` that ignores every
 
 ### On macOS or Linux
 
-A Mac or Linux machine needs only the `shakedown` binary: the addon and the fixtures load in a game it cannot start. It needs the Rust toolchain (1.99 or later) and neither HEMTT nor the game. From the repository root:
+A Mac or Linux machine needs only the `shakedown` binary: the addon loads in a game it cannot start. It needs the Rust toolchain (1.99 or later) and neither HEMTT nor the game. From the repository root:
 
 ```
 cargo build --release -p shakedown
 ```
 
-The binary is `target/release/shakedown`. Put `target/release/` on `PATH` so the project's `.mcp.json` finds it ([AI agents and the MCP tools](agent-tools.md)), or copy the binary into a folder on `PATH`. `tools/install.py` is for Windows: it builds the addon and the fixtures with HEMTT and stops where HEMTT is missing.
+The binary is `target/release/shakedown`. Put `target/release/` on `PATH` so the project's `.mcp.json` finds it ([AI agents and the MCP tools](agent-tools.md)), or copy the binary into a folder on `PATH`. `tools/install.py` is for Windows: it builds the addon with HEMTT and stops where HEMTT is missing.
 
 ### On Windows
 
@@ -145,7 +145,7 @@ From the repository root:
 python tools/install.py
 ```
 
-It builds the `shakedown` binary and the extension in release mode, builds the `@shakedown` addon and the two fixture mods with HEMTT, and assembles the install folder `target\shakedown\`. Give another folder as the first argument to install there:
+It builds the `shakedown` binary and the extension in release mode, builds the `@shakedown` addon with HEMTT, and assembles the install folder `target\shakedown\`. Give another folder as the first argument to install there:
 
 ```
 python tools/install.py C:\Tools\Shakedown
@@ -157,16 +157,6 @@ The install folder holds:
 shakedown.exe
 @shakedown\addons\shakedown_main.pbo     the in-game agent and the check API
 @shakedown\shakedown_x64.dll             the extension
-fixtures\@skd_fixture\                  the fixture mod, which needs nothing but the game, with its
-                                        extension skdfx_x64.dll, which ends a game process on demand
-fixtures\@skd_fixture_cba\              the fixture mod with a CBA keybind
-fixtures\skdfx\, fixtures\skdfx_cba\    the fixtures' unpacked files
-```
-
-The fixtures are small mods the framework's own tests run against ([engineering/spec/contract/fixture-mod.md](../engineering/spec/contract/fixture-mod.md)); a project loads them only when a setup names them. The install also links three folders in the game folder to the installed fixtures: `skdfx`, `skdfx_cba` and `@skd_fixture`. A link left by an earlier install is replaced; a real folder of one of those names stops the install. The game folder is Steam's default unless the `SHAKEDOWN_GAME` variable or `--game <folder>` names another:
-
-```
-python tools/install.py --game D:\Games\Arma3
 ```
 
 `shakedown.exe` finds `@shakedown` next to itself, so keep them together. The first dedicated session links `<game>\@shakedown` to that installed `@shakedown`, and every later dedicated start points the link at the `@shakedown` of the `shakedown.exe` that starts it. Put the folder on `PATH` to call `shakedown` from any project, or call it by its full path.
