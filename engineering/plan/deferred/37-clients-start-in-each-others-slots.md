@@ -36,4 +36,4 @@ Option 2: it removes the cause instead of moving soldiers that collide. Measure 
 
 - The game test `us_008_int_ar_04_every_client_starts_at_its_own_start_position` passes, run at least twice, with no `Ragdoll` line in any server RPT of its sessions.
 - The dedicated start time stays within its `NFR-PF` ceiling.
-- `docs/scenes-resets-and-cleanups.md` and `docs/project-file.md` drop the sentence that the clients of a dedicated session can start in each other's places.
+- `docs/scenes-resets-and-cleanups.md`, `docs/project-file.md` and `engineering/spec/contract/cli.md` (the `spawn` comment and its row in the key table) drop the sentence that the clients of a dedicated session can start in each other's places.

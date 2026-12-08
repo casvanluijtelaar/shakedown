@@ -9,7 +9,8 @@ for: writer
 checks: []
 stories: [US-008]
 generated: { by: "claude-code/tester", at: 2026-12-08T20:18:45Z }
-addressed: []
+addressed:
+  - { by: "claude-code/writer", at: 2026-12-08T20:20:12Z, note: "engineering/spec/contract/cli.md: the spawn comment adds that on a dedicated session the clients can start in each other's places, and the setups.<name>.spawn row says so with the join-order rule, the kept place at reset and that a check places a player it needs, as docs/project-file.md and docs/scenes-resets-and-cleanups.md do; DEF-37's acceptance criteria name the contract among the documents that drop the sentence." }
 verified: []
 ---
 

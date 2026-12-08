@@ -44,7 +44,7 @@ headless = 0           # headless clients, default 0; always 0 in singleplayer
 late = 1               # late game clients, which a check joins, default 0; always 0 in singleplayer (MCH-01)
 mods = ["cba", "agh"]
 world = "VR"           # default "VR"
-spawn = [100, 100]     # default [100, 100]: where p1 starts; pN starts 10 m further east per N
+spawn = [100, 100]     # default [100, 100]: where p1 starts; pN starts 10 m further east per N; on a dedicated session the clients can start in each other's places
 start_timeout = 180    # default 180 seconds (SES-04)
 ```
 
@@ -67,7 +67,7 @@ start_timeout = 180    # default 180 seconds (SES-04)
 | `setups.<name>.late` | integer 0-8 | no | Game clients the session does not start, named after the clients it does: `clients = 2` and `late = 1` give `p1`, `p2` and the late `p3`, which a check starts with `skd_fnc_join` ([check-api.md](check-api.md#joining-and-leaving), `MCH-01`). |
 | `setups.<name>.mods` | array of mod names | yes | |
 | `setups.<name>.world` | string | no | The world's class name in `CfgWorlds`. |
-| `setups.<name>.spawn` | `[x, y]` | no | |
+| `setups.<name>.spawn` | `[x, y]` | no | Where `p1` starts on the world; `pN` starts 10 m further east per N. On a dedicated session the clients can start in each other's places: a client takes the first free place in the order the clients joined, and the reset keeps the place each got. A check that needs a player at a given place puts it there. |
 | `setups.<name>.start_timeout` | integer 30-1800 | no | |
 
 A setup name and a mod name are letters, digits and `-`, starting with a letter.
