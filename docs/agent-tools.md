@@ -140,6 +140,7 @@ A check is a file tests/<id>.sqf. Its header is comment lines:
 The body is SQF run on the lead machine (server, or p1 in singleplayer), with the skd_fnc_* functions:
   ["open the crate", {
       private _crate = ["mymod_Crate", AGLToASL [100, 105, 0]] call skd_fnc_create;
+      ["p1", AGLToASL [100, 103, 0], 0] call skd_fnc_place;   // well inside the action's radius
       ["p1", _crate, "Open crate"] call skd_fnc_useAction;
       ["server", {(_this select 0) getVariable ["mymod_open", false]}, "crate open on the server", 10, [_crate]] call skd_fnc_waitUntil;
   }] call skd_fnc_step;

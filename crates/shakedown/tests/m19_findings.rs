@@ -2,7 +2,9 @@
 //! earlier start ends with that start, so the checks after a `shakedown reload` that restarted the
 //! game pass (`US-059`, `HLT-02`, finding m19-5), and on a dedicated session every client starts
 //! at its own start position, whatever order the clients joined in, and the reset puts it back
-//! there (`US-008`, `INT-AR-04`, `RST-02`, finding m19-6), which fails while `DEF-37` is open. They drive the installed `shakedown`
+//! there (`US-008`, `INT-AR-04`, `RST-02`, finding m19-6), which fails while `DEF-37` is open, and the
+//! example check of the text `shakedown guide` serves passes with the fixture's crate in its
+//! mod's place (`US-048`, `AGT-06`, `US-019`, finding m19-10). They drive the installed `shakedown`
 //! and the game, so they run only on a Windows machine with Arma 3, by hand, one at a time, with no runner
 //! running:
 //!
@@ -263,4 +265,40 @@ fn us_008_int_ar_04_every_client_starts_at_its_own_start_position() {
         at_start(&seen, &format!("start {n}, after the reset"));
         drop(session);
     }
+}
+
+/// `US-048`, `AGT-06`, `US-019`, finding m19-10: the example check of the text `shakedown guide`
+/// serves, taken from the installed binary as it is and with the fixture's `skdfx_Crate` and
+/// `skdfx_open` for `mymod_Crate` and `mymod_open`, passes in a singleplayer session: its player
+/// stands within the 3 m radius of the crate's `Open crate` action.
+#[test]
+#[ignore = "starts the game; run by hand on a Windows machine with Arma 3"]
+fn us_048_agt_06_the_guides_example_check_passes_with_the_fixtures_crate() {
+    let dir = project("guide");
+    let (code, guide, err) = support::run(&exe(), &dir, &[], &["guide"]);
+    assert_eq!(code, 0, "{err}");
+    let body: Vec<&str> = guide
+        .lines()
+        .skip_while(|l| !l.contains("with the skd_fnc_* functions:"))
+        .skip(1)
+        .take_while(|l| !l.starts_with("- "))
+        .map(|l| l.strip_prefix("  ").unwrap_or(l))
+        .collect();
+    assert!(
+        body.iter().any(|l| l.contains("skd_fnc_useAction")),
+        "no example check in the guide: {guide}"
+    );
+    let check = format!(
+        "// @check US-048 the guide's example check\n{}\n",
+        body.join("\n")
+            .replace("mymod_Crate", "skdfx_Crate")
+            .replace("mymod_open", "skdfx_open")
+    );
+    println!("{check}");
+    std::fs::write(dir.join(r"tests\guide.sqf"), check).unwrap();
+    let _session = Session::start(&dir, "sp");
+    let (code, r) = run(&dir, &["guide"]);
+    println!("the guide's example: {:?}", outcome(&r, 0));
+    assert_eq!(outcome(&r, 0).0, "pass", "US-048 AGT-06: {:#}", r["checks"][0]);
+    assert_eq!(code, 0);
 }
