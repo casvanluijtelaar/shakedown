@@ -11,7 +11,8 @@ stories: [US-080]
 generated: { by: "claude-code/tester", at: 2026-11-23T20:13:00Z }
 addressed:
   - { by: "claude-code/writer", at: 2026-11-23T20:20:15Z, note: "Both pages give the range message for -1 and 0 and the type message for the string \"10\". Changed docs/project-file.md and docs/every-setup-and-repeats.md." }
-verified: []
+verified:
+  - { by: "claude-code/tester", at: 2026-12-08T20:18:23Z }
 ---
 
 # A slow_step given as the string "10" is refused with a type message, not the one the pages show for it

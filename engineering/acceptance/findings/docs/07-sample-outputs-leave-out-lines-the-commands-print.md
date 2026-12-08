@@ -11,7 +11,8 @@ stories: [US-001, US-044, US-075]
 generated: { by: "claude-code/tester", at: 2026-11-23T20:13:00Z }
 addressed:
   - { by: "claude-code/writer", at: 2026-11-23T20:20:15Z, note: "The session start, run --setup and run --each-setup samples show the started and ready lines (and the setup's starting line, which goes to stderr), the quickstart's status shows the health line, and the inspect sample of a client shows mission __cur_mp with a line on what each machine reports. Changed docs/quickstart.md, docs/sessions-and-the-runner.md, docs/every-setup-and-repeats.md, docs/asking-a-running-game.md and README.md." }
-verified: []
+verified:
+  - { by: "claude-code/tester", at: 2026-12-08T20:18:23Z }
 ---
 
 # Sample outputs leave out lines the commands print, and show a session mission name a client does not report
