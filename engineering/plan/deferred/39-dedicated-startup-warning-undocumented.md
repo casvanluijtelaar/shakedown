@@ -1,9 +1,9 @@
 ---
 type: Deferred
 title: "The dedicated server's start-up warning about a3_characters_f is not documented"
-description: "Every dedicated server of Arma 3 2.22 writes the engine's missing-addon warning naming a3_characters_f during its own start-up, before any mission and outside every run, and nothing in docs/ says so, so a project that reads a server's whole RPT takes it for a defect of the mod under test; one paragraph in docs/script-errors-and-logs.md answers it, with no code change."
+description: "Every dedicated server of Arma 3 2.22 writes the engine's missing-addon warning naming a3_characters_f during its own start-up, before any mission and outside every run, and nothing in docs/ says so; the owner chose on 2026-12-08 to leave it undocumented, since the line is the engine's own, harmless and outside every run's logs, so the item is closed with no docs or code change."
 id: DEF-39
-state: open
+state: done
 milestone: null
 status: draft
 ---
@@ -12,7 +12,7 @@ status: draft
 
 ## Summary
 
-GitHub issue 1 reports that every dedicated server writes `Warning Message: You cannot play/edit this mission; it is dependent on downloadable content that has been deleted.\na3_characters_f` to its RPT during start-up. [Research 39](../../research/39-dedicated-startup-warning.md) found that `arma3server_x64.exe` and `arma3server.exe` of game 2.22.154089 write it on every start, with no mod, no `server.cfg`, an empty `MPMissions` and a fresh profile, while a game client, a headless client and singleplayer never do, and that no run or check of Shakedown sees it. The gap is in the documentation only.
+GitHub issue 1 reports that every dedicated server writes `Warning Message: You cannot play/edit this mission; it is dependent on downloadable content that has been deleted.\na3_characters_f` to its RPT during start-up. [Research 39](../../research/39-dedicated-startup-warning.md) found that `arma3server_x64.exe` and `arma3server.exe` of game 2.22.154089 write it on every start, with no mod, no `server.cfg`, an empty `MPMissions` and a fresh profile, while a game client, a headless client and singleplayer never do, and that no run or check of Shakedown sees it. The gap is in the documentation only, and the owner chose to leave it.
 
 ## Current behaviour
 
@@ -37,9 +37,13 @@ Research 39, section 4, weighs each.
 
 ## Recommendation
 
-Option 1, by a writer or developer round with no code change. If more engine start-up lines turn up that projects need to tell apart from a mod's own, weigh option 2 then, since it needs no list of known lines. Whether to add a note on 2.22 to Bohemia's tracker report T121712 is the owner's call; nothing here waits on it.
+Option 5: leave it, by the owner's choice of 2026-12-08. Research 39 recommended option 1, one paragraph in `docs/script-errors-and-logs.md`. The owner chose not to document the line because it is the engine's own, harmless, and outside every run's logs: no run's or check's logs hold it, no outcome reads it, and a project that reads a server's whole RPT already has `shakedown logs --run` and the engine's `Starting mission:` line to read only what follows a mission's start. Documenting one engine line would also invite a list of every other one. GitHub issue 1 was answered with these findings and closed as not planned.
+
+`docs/` and the code are unchanged. If more engine start-up lines turn up that projects need to tell apart from a mod's own, a new item weighs option 2 then, since it needs no list of known lines. Whether to add a note on 2.22 to Bohemia's tracker report T121712 is the owner's call; nothing here waits on it.
 
 ## Acceptance criteria
 
-- `docs/script-errors-and-logs.md` names the warning, says that every dedicated server of game 2.22 writes it during its start-up before any mission, that no run's or check's logs hold it and no outcome reads it, and how a project reads only a run's lines or only the lines after a mission's start.
+- The owner has decided between documenting the line and leaving it. Done on 2026-12-08: left undocumented.
+- GitHub issue 1 is answered and closed. Done on 2026-12-08, as not planned.
+- `docs/` holds no change for this item.
 - `python3 tools/okf_check.py` passes.

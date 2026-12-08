@@ -1,7 +1,7 @@
 ---
 type: Research
 title: "The a3_characters_f warning every dedicated server logs at its start"
-description: "Where the line 'You cannot play/edit this mission; it is dependent on downloadable content that has been deleted. a3_characters_f' that issue 1 reports comes from: arma3server_x64.exe and arma3server.exe of Arma 3 2.22.154089 write it on every start, after PhysX starts and before any mission is read, with no mod, no server.cfg, an empty MPMissions and a fresh profile, while a game client, a headless client and singleplayer never write it; it is the engine's missing-addon message, reported since 1.66 and called harmless, no run of Shakedown sees it and no check fails on it, so Shakedown changes no code and documents it."
+description: "Where the line 'You cannot play/edit this mission; it is dependent on downloadable content that has been deleted. a3_characters_f' that issue 1 reports comes from: arma3server_x64.exe and arma3server.exe of Arma 3 2.22.154089 write it on every start, after PhysX starts and before any mission is read, with no mod, no server.cfg, an empty MPMissions and a fresh profile, while a game client, a headless client and singleplayer never write it; it is the engine's missing-addon message, reported since 1.66 and called harmless, no run of Shakedown sees it and no check fails on it, so Shakedown changes no code; the owner chose to leave it undocumented."
 status: draft
 generated: { by: "claude-code/developer", at: 2026-12-08T19:49:01Z }
 sources:
@@ -70,7 +70,7 @@ The cost is to a project that reads a machine's whole RPT and fails on any warni
 
 ## 5. Recommendation
 
-Option 1. The warning is the dedicated server's own, it costs no check anything, and Shakedown already gives a project the lines of a run apart from the engine's start-up. Options 2 and 3 build a general mechanism for one engine line that touches no verdict, which the MVP-first rule and section 2 of the client requirements leave out until use shows more such lines matter[^spec]. If more engine lines turn up that projects need to tell apart, option 2 is the one to weigh then, since it needs no list of known lines. The documentation change is written as [DEF-39](../plan/deferred/39-dedicated-startup-warning-undocumented.md), for the owner to decide.
+Option 1. The warning is the dedicated server's own, it costs no check anything, and Shakedown already gives a project the lines of a run apart from the engine's start-up. Options 2 and 3 build a general mechanism for one engine line that touches no verdict, which the MVP-first rule and section 2 of the client requirements leave out until use shows more such lines matter[^spec]. If more engine lines turn up that projects need to tell apart, option 2 is the one to weigh then, since it needs no list of known lines. The owner decided on 2026-12-08 against the documentation change and chose option 5 for Shakedown: the line is the engine's own, harmless and outside every run's logs. Issue 1 was answered and closed as not planned, and [DEF-39](../plan/deferred/39-dedicated-startup-warning-undocumented.md) records the decision.
 
 [^issue]: GitHub issue 1, body.
 [^runs]: Game runs of 2026-12-08, 19:41 to 19:49 UTC.
