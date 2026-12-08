@@ -1,9 +1,9 @@
 ---
 type: Deferred
 title: "No player-hosted session"
-description: "A setup is singleplayer or dedicated, so a mod's behaviour on a player who is also the server is never tested; no source shows how to start a host and its mission with nobody at the keyboard, so the mode waits behind spike SPK-24, and building it would add a mode, a machine kind and new machine names to the contract."
+description: "A setup is singleplayer or dedicated, so a mod's behaviour on a player who is also the server is never tested; spike SPK-24 found no way to start a host and its mission with nobody at the keyboard, so the item is closed as its first option and H9 stays."
 id: DEF-38
-state: open
+state: done
 milestone: null
 status: draft
 ---
@@ -12,7 +12,7 @@ status: draft
 
 ## Summary
 
-A player-hosted session is one game client, `arma3_x64.exe`, that is the server and a player at once, with other clients joining it. A mod meets it whenever players host a game themselves, and code that runs on the server and on a player's machine in the same process fails there in ways neither singleplayer nor a dedicated session shows. Gap H9 keeps it out of the framework until a spike shows an unattended way to start one ([research 38](../../research/38-player-hosted-start.md)). No story promises it, and the PRD names singleplayer and dedicated only.
+A player-hosted session is one game client, `arma3_x64.exe`, that is the server and a player at once, with other clients joining it. A mod meets it whenever players host a game themselves, and code that runs on the server and on a player's machine in the same process fails there in ways neither singleplayer nor a dedicated session shows. Gap H9 keeps it out of the framework: spike `SPK-24` found no unattended way to start one ([research 38](../../research/38-player-hosted-start.md)). No story promises it, and the PRD names singleplayer and dedicated only.
 
 ## Current behaviour
 
@@ -24,14 +24,14 @@ A player-hosted session is one game client, `arma3_x64.exe`, that is the server 
 
 A check cannot run against a host. The machine kind where `isServer` and `hasInterface` both hold, with clients joined to it, is not tested. Locality, `remoteExec` to the server, and a mod's server-side code running beside its player-side code in one process all behave differently there.
 
-No source shows how to start such a host and load its mission with no person at the machine. Research 38 finds four candidate ways, none documented to work unattended:
+No source shows how to start such a host and load its mission with no person at the machine. Research 38 finds four candidate ways, none documented to work unattended, and `SPK-24` tried them in order:
 
-- `-host` with `-config` and `-autoInit`. The wiki documents `-config` and `-autoInit` for the dedicated server only.
-- The framework's addon pressing the multiplayer displays' OK buttons with `ctrlActivate`. A trial of `ctrlActivate` on a client whose window did not render did nothing (research 33).
-- `hostMission`, which must be called in a UI action and takes a config class, not the session's mission folder.
-- Eden's `MissionPreviewMP`.
+- `-host` with `-config` and `-autoInit`. The wiki documents `-config` and `-autoInit` for the dedicated server only. The host starts a Steam game server on its port, then waits on Steam's subscribed-content query before any menu and never loads a mission, with or without `-config`.
+- The framework's addon pressing the multiplayer displays' OK buttons with `ctrlActivate`. `-setUpHost` opens the Host Server display, which renders with nobody at the machine. A loop the addon spawns from `preStart` never runs, and `-init` never runs either; the addon's code reaches the display only from the display's own `onLoad`. `ctrlActivate` on its OK crashes the game, 2 of 2.
+- `hostMission`, which must be called in a UI action and takes a config class, not the session's mission folder. Not reached in the spike's hour.
+- Eden's `MissionPreviewMP`. Not reached in the spike's hour.
 
-Without a server config a host also has no headless clients, takes no client that loads unpacked data, and is not known to stay loopback-only (research 38, section 1).
+Without a server config a host also has no headless clients, takes no client that loads unpacked data, and is not known to stay loopback-only: the Host Server display offers LAN or Internet and no loopback setting (research 38, sections 1 and 4).
 
 ## Options
 
@@ -44,9 +44,13 @@ Keys or clicks sent from outside the game are not an option: `CLAUDE.md` forbids
 
 ## Recommendation
 
-Run the spike below as a research round ahead of any milestone that would build the mode (implementation plan, rule 18), when the owner wants hosted sessions tested. Try the options in the order 2, 3, 4 and build the first that passes. If none passes, take option 1 and keep H9.
+Option 1: leave it out, and keep H9. Spike `SPK-24` ran on 2026-11-26 as a research round ahead of any milestone (implementation plan, rule 18) and failed (research 38, section 5):
 
-If a way passes, the contract needs these changes, made first in the contract files:
+- Option 2 fails: `-host` waits on Steam's subscribed-content query before any menu opens, so `-autoInit` never acts and no mission loads, 3 of 3 starts that loaded their addons.
+- Option 3 fails as tried: with `-setUpHost` the addon reaches the Host Server display only through that display's `onLoad`, and `ctrlActivate` on its OK crashes the game, 2 of 2.
+- Option 4 (Eden's preview), `hostMission` and the full form `control ctrlActivate true` were not reached in the round's hour.
+
+A mod that must work on a hosted game is tested by a person. If the owner later wants hosted sessions tested, a new spike tries what research 38 lists under "What a later round could try", with the same pass condition. Any way it finds still leaves the host with no server config, so no headless clients, no file-patching clients and no known loopback setting (`SEC-05`). A passing way would need these changes to the contract, made first in the contract files:
 
 - **`setups.<name>.mode`** in `contract/cli.md` gains `"hosted"`. `clients` counts every machine with a player, the host included. `headless` and `late` are allowed only if the host reads a server config. `start_timeout` holds.
 - **`skd_fnc_setup`** in `contract/check-api.md` returns `"mode"` as `"singleplayer"`, `"dedicated"` or `"hosted"`. `skd_fnc_player "server"` returns the host's player on a hosted session.
@@ -77,7 +81,7 @@ These would show a regression: every end-to-end test that starts a singleplayer 
 
 ## Acceptance criteria
 
-- `SPK-24` has run, and its result is written up in research 38: which way passed, or each way tried and why it failed.
+- `SPK-24` has run, and its result is written up in research 38: each way tried and why it failed. Done on 2026-11-26.
 - If a way passed: `session start --setup <a hosted setup>` with `clients = 3` is `ready` with the host as `server` and `p1` and two clients as `p2` and `p3`, 10 of 10 within `SES-04`'s ceiling; a check runs on `server` and on `p2` and passes; `session stop` leaves no process, port or mission copy (`STP-04`); and `skd_fnc_setup`, the result file and `status` report the mode `hosted`.
 - A game that loads `@shakedown` with no runner is not hosted and stays in the main menu.
 - The hosted session takes no connection from outside the machine (`SEC-05`).

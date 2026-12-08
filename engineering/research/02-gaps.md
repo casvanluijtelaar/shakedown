@@ -17,6 +17,7 @@ sources:
   - { id: testtools, resource: "engineering/research/18-test-tools.md", read: 2026-11-04 }
   - { id: agent, resource: "engineering/research/19-agent-tools.md", read: 2026-11-04 }
   - { id: legal, resource: "engineering/research/20-licenses-and-rules.md", read: 2026-11-04 }
+  - { id: hosted, resource: "engineering/research/38-player-hosted-start.md, section 5, spike SPK-24", read: 2026-11-26 }
 ---
 
 # Gaps between the PRD and the research
@@ -37,7 +38,7 @@ Places where the PRD leaves a decision open that the research shows matters.
 | H6 | **Who owns the game processes.** CR-05 and CR-53 together. | Claude Code ends an MCP server's whole process tree when the session stops[^agent]. | A long-lived runner owns every game process in a job object. The command line and the MCP server are thin clients of it. A session survives the agent session that started it. |
 | H7 | **ACE interactions.** CR-12 says "use its actions". | ACE has no public way to perform an interaction by its path; doing it means repeating what ACE's own key-up code does through its internals[^input]. | Support `addAction` actions and CBA keybinds in the MVP. ACE interactions are a `should`, pinned to the ACE version a run reports. |
 | H8 | **Personal data in logs.** CR-24 keeps every machine's log. | RPTs and extension calls carry Steam IDs and names, which count as personal data[^legal]. | Every process runs with a neutral `-name` and its own profile folder. The result file and stored logs are redacted. Run folders stay out of git. |
-| H9 | **The player-hosted setup.** The PRD names singleplayer and dedicated only. | No source shows how to start a player-hosted game unattended[^sessions]. | Leave it out of the framework until a spike shows a way. `arma-grappling-hook` keeps its own plan for it. |
+| H9 | **The player-hosted setup.** The PRD names singleplayer and dedicated only. | No source shows how to start a player-hosted game unattended[^sessions]. Spike `SPK-24` found no way either: `-host` waits on Steam's subscribed-content query before any menu, and pressing the Host Server display's OK from the framework's addon crashes the game[^hosted]. | Leave it out of the framework. `arma-grappling-hook` keeps its own plan for it. |
 | H10 | **A Linux server.** Section 7 allows a Linux dedicated server. | The extension can build for Linux, but the machines it is tested on are Windows[^remote]. | Windows only for the MVP. A Linux server is deferred, with the extension written so it builds for both. |
 | H11 | **Language of the runner.** The PRD fixes SQF for checks and Rust for the extension, not the runner. | The runner owns processes, job objects, sockets and the MCP server on Windows[^health][^agent]. | Rust, the same as the extension: one toolchain, one binary for the runner, the command line and the MCP server. Test authors still write only SQF. |
 
@@ -77,3 +78,4 @@ Places where a requirement conflicts with what the engine allows, or with anothe
 [^testtools]: engineering/research/18-test-tools.md
 [^agent]: engineering/research/19-agent-tools.md
 [^legal]: engineering/research/20-licenses-and-rules.md
+[^hosted]: engineering/research/38-player-hosted-start.md
