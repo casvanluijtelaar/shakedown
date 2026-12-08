@@ -11,7 +11,8 @@ stories: [US-048, US-019]
 generated: { by: "claude-code/tester", at: 2026-12-08T20:18:45Z }
 addressed:
   - { by: "claude-code/developer", at: 2026-12-08T20:26:41Z, note: "The guide's example check places p1 at [100, 103], 2 m from the crate at [100, 105], before it uses the action, in the text shakedown guide and the guide tool serve and in docs/agent-tools.md. The ignored game test us_048_agt_06_the_guides_example_check_passes_with_the_fixtures_crate in crates/shakedown/tests/m19_findings.rs takes the example from shakedown guide with skdfx_Crate and skdfx_open and runs it in a singleplayer session, where it passes; the unfixed text fails it at 5.01 m." }
-verified: []
+verified:
+  - { by: "claude-code/tester", at: 2026-12-08T20:33:50Z }
 ---
 
 # The agent guide's crate example leaves p1 at its start, 5 m from the crate, outside an action radius of 3 m
