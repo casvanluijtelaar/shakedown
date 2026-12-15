@@ -32,11 +32,10 @@ private _crate = ["mymod_Crate", AGLToASL [130, 132, 0], 180] call skd_fnc_creat
 
 It returns `true` once ACE ran the action. The action's statement runs on the acting client; what the mod does elsewhere, such as asking the server to change something, the check reads with a wait or an assertion on those machines.
 
-The setup needs ACE3 and CBA_A3 in its mods. Give the ACE mod a `patch` key so the result file records the ACE version each machine loaded:
+The setup needs ACE3 and CBA_A3 in its mods. Give the ACE mod a `patch` key so the result file records the ACE version each machine loaded. In `shakedown.toml`, which every contributor shares:
 
 ```toml
 [mods.ace]
-path = 'C:\Program Files (x86)\Steam\steamapps\workshop\content\107410\463939057'
 patch = "ace_main"
 version = "3.21.2.113"   # optional: refuse the start when the Workshop has updated ACE
 
@@ -44,6 +43,13 @@ version = "3.21.2.113"   # optional: refuse the start when the Workshop has upda
 mode = "dedicated"
 clients = 2
 mods = ["cba", "ace", "mymod"]
+```
+
+and in each contributor's `shakedown.local.toml`, the mod's Workshop folder ([The project file](project-file.md#one-machines-folders-shakedownlocaltoml)):
+
+```toml
+[mods.ace]
+path = 'C:\Program Files (x86)\Steam\steamapps\workshop\content\107410\463939057'
 ```
 
 ## Finding an action's path
