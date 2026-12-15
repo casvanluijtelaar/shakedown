@@ -91,7 +91,7 @@ path = 'D:\SteamLibrary\steamapps\workshop\content\107410\450814997'
 - It is read fresh by every command that reads `shakedown.toml`, and both files are checked in full, also where one value takes the place of another. A mistake in it is refused with exit code 3, naming `shakedown.local.toml`, the key and its line.
 - A folder with a `shakedown.local.toml` and no `shakedown.toml` is not a project.
 
-When neither file names `game`, every command that reads the project file is refused with exit code 3, naming `game` and `shakedown.local.toml` as the file to set it in. When neither file names the `path` of a mod, the start of a setup that loads the mod is refused with exit code 4, as one of the gaps of `SES-03`, naming the mod, its key `mods.<name>.path` and `shakedown.local.toml`; `list` and every setup that does not load the mod work. A refused start whose gap is a wrong `game`, `base_port` or `path` names the file the value came from.
+When neither file names `game`, every command that reads the project file is refused with exit code 3, naming `game` and `shakedown.local.toml` as the file to set it in. When neither file names the `path` of a mod, the start of a setup that loads the mod is refused with exit code 4, as one of the gaps of `SES-03`, naming the mod, its key `mods.<name>.path` and `shakedown.local.toml`; `list` and every setup that does not load the mod work. A refused start whose gap is a wrong `game`, `base_port` or `path` names the file the value came from; a taken `base_port` that neither file names is set in `shakedown.local.toml`.
 
 ## Common options
 

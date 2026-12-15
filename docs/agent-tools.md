@@ -70,7 +70,7 @@ unknown-machine: Session s-20261106-180721 has no machine `p9`; its machines are
 | Code | When |
 |---|---|
 | `bad-arguments` | An argument does not match the input schema, a ceiling or `wait_s` is above 50, values conflict (such as `each_setup` with `setup`), or the operands of `expect` do not fit its operator. |
-| `config-error` | `shakedown.toml` is missing or malformed; the message names the key and its line. |
+| `config-error` | `shakedown.toml` is missing, it or `shakedown.local.toml` is malformed, or neither names `game`; the message names the file, the key and its line. A missing `game` goes in `shakedown.local.toml`, not in the shared `shakedown.toml`. |
 | `unknown-check` | An id or a tag selects nothing; the message lists the checks or the tags that exist. |
 | `unknown-machine` | The session has no such machine. |
 | `unknown-setup` | The project has no such setup; the message lists those it declares. |
@@ -80,7 +80,7 @@ unknown-machine: Session s-20261106-180721 has no machine `p9`; its machines are
 | `session-exists` | A session runs already, or one of another setup than the `setup` given to `run_start`, or one runs while `each_setup` asks to start its own. |
 | `session-busy` | The session is starting or stopping, or busy with a run, a reload or a reset. |
 | `session-broken` | The session is broken; the reason follows. |
-| `precondition-failed` | Steam, the game, a mod folder, free disk, a port or the framework's addon is missing; every gap found follows, in one message. |
+| `precondition-failed` | Steam, the game, a mod folder, free disk, a port or the framework's addon is missing; every gap found follows, in one message. A mod folder that neither project file names goes in `shakedown.local.toml`. |
 | `runner-unreachable` | The runner does not answer or runs another version; its process id follows. Ending that process ends its session ([Sessions and the runner](sessions-and-the-runner.md#a-command-cannot-reach-the-runner)). |
 
 A failure of the framework itself is a JSON-RPC error, not a tool result.
@@ -103,7 +103,7 @@ A failure of the framework itself is a JSON-RPC error, not a tool result.
 Shakedown runs automated checks of an Arma 3 mod inside the running game, in singleplayer or on a dedicated server with game clients and headless clients.
 
 THE PROJECT
-The project is the folder holding shakedown.toml. It names the game, the mods, and the setups: a setup is a mode (singleplayer or dedicated), its clients and headless clients, and the mods it loads. Checks are .sqf files under the tests folder (shakedown.toml's tests, default tests/); a check's id is its path there without .sqf. Helpers shared by checks go in the library folder (tests/_lib/ by default, or shakedown.toml's lib): each file kit.sqf there is compiled on every machine into skd_lib_kit, which a check or code sent to a machine runs with call skd_lib_kit; a changed library file reaches the game with reload.
+The project is the folder holding shakedown.toml. It names the game, the mods, and the setups: a setup is a mode (singleplayer or dedicated), its clients and headless clients, and the mods it loads. What differs per machine, game, base_port and each mod's path, may stand in shakedown.local.toml beside it, which wins and stays out of git: when a refusal names a missing folder, add it there, not to shakedown.toml, which the whole team shares. Checks are .sqf files under the tests folder (shakedown.toml's tests, default tests/); a check's id is its path there without .sqf. Helpers shared by checks go in the library folder (tests/_lib/ by default, or shakedown.toml's lib): each file kit.sqf there is compiled on every machine into skd_lib_kit, which a check or code sent to a machine runs with call skd_lib_kit; a changed library file reaches the game with reload.
 
 START A SESSION
 1. status: is a runner up, does a session run? It works with no game.

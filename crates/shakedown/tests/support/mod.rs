@@ -1,4 +1,4 @@
-//! What the M4 tests share: running the command line, and an MCP client that drives
+//! What the tests share: running the command line, and an MCP client that drives
 //! `shakedown mcp` over its protocol, newline-delimited JSON-RPC on stdio, and checks every
 //! structured result against its tool's output schema.
 
@@ -46,6 +46,67 @@ pub fn run_json(exe: &Path, dir: &Path, env: &[(&str, &str)], args: &[&str]) -> 
     all.push("--json");
     let (code, out, err) = run(exe, dir, env, &all);
     (code, serde_json::from_str(&out).unwrap_or(Value::Null), err)
+}
+
+/// For a test that needs no game: a project folder and a runner folder of its own, and the environment that points there.
+pub struct Place {
+    pub dir: PathBuf,
+    pub home: PathBuf,
+}
+
+impl Place {
+    pub fn new(name: &str, toml: &str, checks: &[(&str, &str)]) -> Place {
+        let root = std::env::temp_dir().join(format!("skd-offline-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let dir = root.join("project");
+        let home = root.join("home");
+        std::fs::create_dir_all(dir.join("tests")).unwrap();
+        std::fs::create_dir_all(&home).unwrap();
+        std::fs::write(dir.join("shakedown.toml"), toml).unwrap();
+        for (id, text) in checks {
+            std::fs::write(dir.join("tests").join(format!("{id}.sqf")), text).unwrap();
+        }
+        Place { dir, home }
+    }
+
+    fn env(&self) -> Vec<(&'static str, String)> {
+        let h = self.home.display().to_string();
+        vec![("LOCALAPPDATA", h.clone()), ("HOME", h)]
+    }
+
+    pub fn with<T>(&self, f: impl FnOnce(&Path, &[(&str, &str)]) -> T) -> T {
+        let env = self.env();
+        let refs: Vec<(&str, &str)> = env.iter().map(|(k, v)| (*k, v.as_str())).collect();
+        f(&self.dir, &refs)
+    }
+
+    /// No runner was started: it would have written its file here.
+    pub fn no_runner(&self) {
+        let file = self.home.join("Shakedown").join("runner.json");
+        let file2 = self
+            .home
+            .join(".local")
+            .join("share")
+            .join("shakedown")
+            .join("runner.json");
+        assert!(!file.exists() && !file2.exists(), "a runner was started");
+    }
+}
+
+impl Drop for Place {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(self.dir.parent().unwrap());
+    }
+}
+
+/// The text of a tool result with `isError`, which must carry `code`.
+pub fn mcp_error(answer: &Answer, code: &str) -> String {
+    assert!(answer.is_error(), "not an error: {}", answer.result);
+    let text = answer.text();
+    assert!(text.starts_with(&format!("{code}: ")), "`{text}` is not {code}");
+    // `<code>: <what is wrong>. <what to do next>.` (AGT-02)
+    assert!(text.ends_with('.') && text.matches(". ").count() >= 1, "{text}");
+    text
 }
 
 pub struct Mcp {

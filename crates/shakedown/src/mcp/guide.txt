@@ -1,7 +1,7 @@
 Shakedown runs automated checks of an Arma 3 mod inside the running game, in singleplayer or on a dedicated server with game clients and headless clients.
 
 THE PROJECT
-The project is the folder holding shakedown.toml. It names the game, the mods, and the setups: a setup is a mode (singleplayer or dedicated), its clients and headless clients, and the mods it loads. Checks are .sqf files under the tests folder (shakedown.toml's tests, default tests/); a check's id is its path there without .sqf. Helpers shared by checks go in the library folder (tests/_lib/ by default, or shakedown.toml's lib): each file kit.sqf there is compiled on every machine into skd_lib_kit, which a check or code sent to a machine runs with call skd_lib_kit; a changed library file reaches the game with reload.
+The project is the folder holding shakedown.toml. It names the game, the mods, and the setups: a setup is a mode (singleplayer or dedicated), its clients and headless clients, and the mods it loads. What differs per machine, game, base_port and each mod's path, may stand in shakedown.local.toml beside it, which wins and stays out of git: when a refusal names a missing folder, add it there, not to shakedown.toml, which the whole team shares. Checks are .sqf files under the tests folder (shakedown.toml's tests, default tests/); a check's id is its path there without .sqf. Helpers shared by checks go in the library folder (tests/_lib/ by default, or shakedown.toml's lib): each file kit.sqf there is compiled on every machine into skd_lib_kit, which a check or code sent to a machine runs with call skd_lib_kit; a changed library file reaches the game with reload.
 
 START A SESSION
 1. status: is a runner up, does a session run? It works with no game.

@@ -1359,7 +1359,10 @@ impl Session {
             .spec
             .mods
             .iter()
-            .map(|m| m.path.display().to_string())
+            .map(|m| {
+                let path = m.path.as_ref().expect("preconditions refuse a mod with no folder");
+                path.display().to_string()
+            })
             .chain(std::iter::once(addon.display().to_string()))
             .collect();
         let port = self.spec.base_port.to_string();
@@ -2498,58 +2501,30 @@ fn walk(dir: &Path, out: &mut std::collections::BTreeMap<PathBuf, Stamp>) {
 /// The preconditions of `SES-03`, and for a dedicated setup the framework's junction in the game
 /// folder (`INT-AR-06`).
 fn preconditions(runner: &Runner, spec: &SetupSpec) -> Result<(), CliError> {
-    let mut missing = Vec::new();
     let dedicated = spec.setup.mode == Mode::Dedicated;
-    let mut exes = vec![win::game_exe(&spec.game)];
-    if dedicated {
-        exes.push(win::server_exe(&spec.game));
-    }
-    for exe in exes {
-        if !exe.is_file() {
-            missing.push(format!(
-                "the game executable {} (check `game` in shakedown.toml)",
-                exe.display()
-            ));
-        }
-    }
     let state = paths::project_state_dir(&spec.project).unwrap_or_else(|_| spec.project.clone());
-    missing.extend(steam_and_disk_gaps(
-        win::steam_running(),
-        crate::logs::steam_account_named() && win::steam_active_user() != Some(false),
-        win::free_bytes(&state),
-        &state,
-    ));
-    for m in &spec.mods {
-        if !m.path.is_dir() {
-            missing.push(format!("the folder {} of mod {}", m.path.display(), m.name));
-        }
-    }
-    let mut addon_ok = true;
-    for file in ["addons/shakedown_main.pbo", "shakedown_x64.dll"] {
-        if !runner.addon.join(file).is_file() {
-            addon_ok = false;
-            missing.push(format!(
-                "the framework's addon file {} (install Shakedown again)",
-                runner.addon.join(file).display()
-            ));
-        }
-    }
-    if dedicated {
-        let base = spec.base_port;
-        let held = crate::win::udp_ports_held(&(base..base.saturating_add(5)).collect::<Vec<_>>());
-        if !held.is_empty() {
-            missing.push(format!(
-                "free ports {base} to {} for the server; {} held by another program (stop it, or set base_port in shakedown.toml)",
-                base + 4,
-                held.iter().map(u16::to_string).collect::<Vec<_>>().join(", ")
-            ));
-        }
-        if addon_ok
-            && spec.game.is_dir()
-            && let Err(e) = junction(&spec.game.join("@shakedown"), &runner.addon)
-        {
-            missing.push(e);
-        }
+    let ports: Vec<u16> = (spec.base_port..spec.base_port.saturating_add(5)).collect();
+    let mut missing = gaps(
+        spec,
+        &runner.addon,
+        &Surroundings {
+            steam_running: win::steam_running(),
+            steam_logged_in: crate::logs::steam_account_named() && win::steam_active_user() != Some(false),
+            free: win::free_bytes(&state),
+            state,
+            ports_held: if dedicated {
+                win::udp_ports_held(&ports)
+            } else {
+                Vec::new()
+            },
+        },
+    );
+    if dedicated
+        && addon_gaps(&runner.addon).is_empty()
+        && spec.game.is_dir()
+        && let Err(e) = junction(&spec.game.join("@shakedown"), &runner.addon)
+    {
+        missing.push(e);
     }
     if missing.is_empty() {
         Ok(())
@@ -2560,6 +2535,86 @@ fn preconditions(runner: &Runner, spec: &SetupSpec) -> Result<(), CliError> {
         ))
         .tag("precondition-failed"))
     }
+}
+
+/// What a start reads of Windows and Steam before it, so `gaps` needs neither.
+struct Surroundings {
+    steam_running: bool,
+    steam_logged_in: bool,
+    /// The free space on the drive of `state`, the project's `.shakedown` folder.
+    free: Option<u64>,
+    state: PathBuf,
+    /// The ports of a dedicated setup another program holds.
+    ports_held: Vec<u16>,
+}
+
+/// Every gap of `SES-03` and `ENV-01` at once. A gap over a value of the project's files names the
+/// file to change (`CFG-03`).
+fn gaps(spec: &SetupSpec, addon: &Path, found: &Surroundings) -> Vec<String> {
+    let mut missing = Vec::new();
+    let mut exes = vec![win::game_exe(&spec.game)];
+    if spec.setup.mode == Mode::Dedicated {
+        exes.push(win::server_exe(&spec.game));
+    }
+    for exe in exes {
+        if !exe.is_file() {
+            missing.push(format!(
+                "the game executable {} (check `game` in {})",
+                exe.display(),
+                spec.game_file.name()
+            ));
+        }
+    }
+    missing.extend(steam_and_disk_gaps(
+        found.steam_running,
+        found.steam_logged_in,
+        found.free,
+        &found.state,
+    ));
+    for m in &spec.mods {
+        let (name, file) = (&m.name, m.path_file.name());
+        match &m.path {
+            None => missing.push(format!(
+                "a folder for mod {name}, which neither project file names (set `mods.{name}.path` in {file})"
+            )),
+            Some(path) if !path.is_dir() => missing.push(format!(
+                "the folder {} of mod {name} (check `mods.{name}.path` in {file})",
+                path.display()
+            )),
+            Some(_) => {}
+        }
+    }
+    missing.extend(addon_gaps(addon));
+    if !found.ports_held.is_empty() {
+        missing.push(format!(
+            "free ports {} to {} for the server; {} held by another program (stop it, or set base_port in {})",
+            spec.base_port,
+            spec.base_port + 4,
+            found
+                .ports_held
+                .iter()
+                .map(u16::to_string)
+                .collect::<Vec<_>>()
+                .join(", "),
+            spec.base_port_file.name()
+        ));
+    }
+    missing
+}
+
+/// The files of the framework's installed addon that are not there.
+fn addon_gaps(addon: &Path) -> Vec<String> {
+    ["addons/shakedown_main.pbo", "shakedown_x64.dll"]
+        .iter()
+        .map(|file| addon.join(file))
+        .filter(|file| !file.is_file())
+        .map(|file| {
+            format!(
+                "the framework's addon file {} (install Shakedown again)",
+                file.display()
+            )
+        })
+        .collect()
 }
 
 /// `ENV-01`: of the versions each machine reported, those that differ from the mod's `version`
@@ -2967,7 +3022,8 @@ mod tests {
     fn fixture_mod(version: Option<&str>) -> crate::config::Mod {
         crate::config::Mod {
             name: "fixture".into(),
-            path: PathBuf::from("f"),
+            path: Some(PathBuf::from("f")),
+            path_file: crate::config::ProjectFile::Shared,
             patch: Some("skdfx_main".into()),
             version: version.map(String::from),
             source: None,
@@ -3037,6 +3093,95 @@ mod tests {
             gaps,
             vec!["a running Steam client of this user (start Steam and log in)".to_string()]
         );
+    }
+
+    /// A start of the setup with these mods on a machine with everything else in place, in a folder
+    /// of the test's own: the spec, the framework's addon folder and what the start finds.
+    fn start_of(name: &str, mods: Vec<crate::config::Mod>) -> (PathBuf, SetupSpec, PathBuf, Surroundings) {
+        let dir = std::env::temp_dir().join(format!("skd-gaps-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let (game, addon) = (dir.join("game"), dir.join("@shakedown"));
+        for file in [
+            game.join("arma3_x64.exe"),
+            game.join("arma3server_x64.exe"),
+            addon.join("addons").join("shakedown_main.pbo"),
+            addon.join("shakedown_x64.dll"),
+        ] {
+            std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+            std::fs::write(file, "").unwrap();
+        }
+        let text = format!(
+            "game = '{}'\n[setups.ded]\nmode = \"dedicated\"\nmods = []\n",
+            game.display()
+        );
+        let project = crate::config::parse(&dir, &text, None).unwrap();
+        let mut spec = crate::ops::spec(&project, "ded").unwrap();
+        spec.mods = mods;
+        let found = Surroundings {
+            steam_running: true,
+            steam_logged_in: true,
+            free: None,
+            state: dir.join(".shakedown"),
+            ports_held: Vec::new(),
+        };
+        (dir, spec, addon, found)
+    }
+
+    #[test]
+    fn us_101_cfg_03_ses_03_a_mod_with_no_folder_is_a_gap_beside_every_other() {
+        use crate::config::ProjectFile;
+        let no_folder = crate::config::Mod {
+            path: None,
+            path_file: ProjectFile::Local,
+            ..fixture_mod(None)
+        };
+        let (dir, spec, addon, mut found) = start_of("nofolder", vec![no_folder]);
+        let gap = "a folder for mod fixture, which neither project file names (set `mods.fixture.path` in shakedown.local.toml)";
+        assert_eq!(gaps(&spec, &addon, &found), [gap]);
+        found.steam_running = false;
+        found.ports_held = vec![2403];
+        let all = gaps(&spec, &addon, &found);
+        assert_eq!(all.len(), 3, "{all:?}");
+        assert!(
+            all[0].contains("Steam") && all[1] == gap && all[2].contains("2403"),
+            "{all:?}"
+        );
+        // A setup that does not load the mod has no gap.
+        let (_, spec, addon, found) = start_of("nofolder", Vec::new());
+        assert!(gaps(&spec, &addon, &found).is_empty());
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn us_101_cfg_03_ses_03_a_gap_names_the_file_its_value_came_from() {
+        use crate::config::ProjectFile;
+        for (file, name) in [
+            (ProjectFile::Shared, "shakedown.toml"),
+            (ProjectFile::Local, "shakedown.local.toml"),
+        ] {
+            let wrong = crate::config::Mod {
+                path_file: file,
+                ..fixture_mod(None)
+            };
+            let (dir, mut spec, addon, mut found) = start_of(name, vec![wrong]);
+            spec.game = dir.join("gone");
+            (spec.game_file, spec.base_port_file) = (file, file);
+            found.ports_held = vec![2402, 2404];
+            let client = win::game_exe(&spec.game).display().to_string();
+            let server = win::server_exe(&spec.game).display().to_string();
+            assert_eq!(
+                gaps(&spec, &addon, &found),
+                [
+                    format!("the game executable {client} (check `game` in {name})"),
+                    format!("the game executable {server} (check `game` in {name})"),
+                    format!("the folder f of mod fixture (check `mods.fixture.path` in {name})"),
+                    format!(
+                        "free ports 2402 to 2406 for the server; 2402, 2404 held by another program (stop it, or set base_port in {name})"
+                    ),
+                ]
+            );
+            let _ = std::fs::remove_dir_all(dir);
+        }
     }
 
     #[test]
