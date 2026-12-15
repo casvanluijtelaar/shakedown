@@ -27,7 +27,7 @@ Run     1──1 ResultFile
 
 | Entity | Attributes | Lives |
 |---|---|---|
-| **Project** | Root folder; the `shakedown.toml` file; the tests folder, which holds the check files (default `tests/`); the `.shakedown/` folder. | As long as the repository. |
+| **Project** | Root folder; the `shakedown.toml` file; the `shakedown.local.toml` file of one machine, where there is one (`CFG-03`); the tests folder, which holds the check files (default `tests/`); the `.shakedown/` folder. | As long as the repository. |
 | **Setup** | Name; mode (`singleplayer` or `dedicated`); `clients` (game clients, 1 in singleplayer); `headless` (headless clients, 0 in singleplayer); `late` (game clients the session does not start, which a check makes join, 0 by default, `MCH-01`); `mods` (ordered list of mod folders); `world` (default `VR`). | In the project file. |
 | **Session** | Id (`s-` plus a UTC timestamp `YYYYMMDD-HHMMSS`); setup; token; state; session folder; game port; start time; the machines; the mission start count; the reset baseline. | From `session start` to `session stop`. |
 | **Machine** | Name (`server`, `pN`, `hcN`); kind (`server`, `client`, `headless`); start number (1 for the first start of that role in a session); process id and process start time; profile folder; state; last answer time; health flag, frame rate, answer time and the clocks of its last heartbeat (`HLT-02`, `HLT-01`); loaded versions (game build, each mod's `CfgPatches` version). | One per start of a role. |

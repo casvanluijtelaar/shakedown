@@ -39,7 +39,7 @@ Versions were looked up on 2026-11-04 from crates.io, GitHub releases, `static.r
 | `serde`, `serde_json` | 1.0.229, 1.0.154 | Every message, the result file, the runner files. | crates.io |
 | `schemars` | 1.2.3, through `rmcp` | `rmcp`'s own protocol types. The tools' `inputSchema`s and `outputSchema`s are JSON Schema in `crates/shakedown/src/mcp/tools.json`; the shapes a tool shares with the result file, such as `ScriptError` and `Clocks`, are taken from [contract/result.schema.json](contract/result.schema.json) when the server starts, so a tool and the result file cannot disagree. | crates.io |
 | `clap` | 4.6.7 | The command line. | crates.io |
-| `toml` | 1.2.0 | Reading `shakedown.toml`. | crates.io |
+| `toml` | 1.2.0 | Reading `shakedown.toml` and `shakedown.local.toml`. | crates.io |
 | `windows` | 0.62.2 | Job objects, process creation and WMI on Windows. | crates.io |
 | `getrandom` | 0.4.3 | Tokens and passwords. | crates.io |
 | `regex` | 1.13.1 | The `logs` filter and the RPT error scan. | crates.io |
@@ -129,7 +129,7 @@ The contract is the framework's public interface. The test developer works from 
 | File | Defines |
 |---|---|
 | [contract/check-api.md](contract/check-api.md) | The check file format and every `skd_fnc_*` function a check may call. |
-| [contract/cli.md](contract/cli.md) | The `shakedown` command line, `shakedown.toml`, the `--json` output and the exit codes. |
+| [contract/cli.md](contract/cli.md) | The `shakedown` command line, `shakedown.toml` and `shakedown.local.toml`, the `--json` output and the exit codes. |
 | [contract/mcp-tools.md](contract/mcp-tools.md) | The MCP server's tools, their inputs and outputs. |
 | [contract/result-file.md](contract/result-file.md) | The result file and the run folder. |
 | [contract/result.schema.json](contract/result.schema.json) | The JSON Schema (2020-12) of the result file. |

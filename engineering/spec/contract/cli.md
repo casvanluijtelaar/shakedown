@@ -15,7 +15,7 @@ One binary, `shakedown`, does everything. Every command except `list`, `guide`, 
 The project is the nearest folder, from the current folder upward, that holds `shakedown.toml`, or the folder given with `--project`. Relative paths in the file are relative to the project folder and may climb out of it with `..`; the runner resolves each path to one without `.` or `..` before it gives it to the game, which refuses a `-mod` folder whose path holds `..`. An unknown key, a missing required key or a value of the wrong type is refused with exit code 3, naming the key and its line (`CFG-01`).
 
 ```toml
-game = 'C:\Program Files (x86)\Steam\steamapps\common\Arma 3'   # required
+game = 'C:\Program Files (x86)\Steam\steamapps\common\Arma 3'   # required, here or in shakedown.local.toml
 tests = "tests"        # default "tests": the folder of the check files
 lib = "tests/_lib"     # default "_lib" in the tests folder: the library folder of shared helpers (API-06)
 base_port = 2402       # default 2402; the server uses it and the next four
@@ -50,12 +50,12 @@ start_timeout = 180    # default 180 seconds (SES-04)
 
 | Key | Type | Required | Meaning |
 |---|---|---|---|
-| `game` | path | yes | The Arma 3 installation folder. |
+| `game` | path | here or in `shakedown.local.toml` | The Arma 3 installation folder. |
 | `tests` | path | no | The tests folder, which holds the check files. A file that has a `checks` key is refused as an unknown key, naming `tests` among the keys it expects. |
 | `lib` | path | no | The library folder, whose `.sqf` files every machine compiles as shared helpers ([check-api.md](check-api.md#shared-helpers-the-library-folder), `API-06`). Default `_lib` in the tests folder. A folder that does not exist is an empty library. `list` and `run` take no file under it as a check. Read when a session starts and at each `reload`. |
 | `base_port` | integer 1024-65530 | no | The server's game port. |
 | `slow_step` | number above 0 | no | Seconds a step may take before it is flagged `slow` in the result file and the run's lines (`TIM-01`). An integer or a decimal; a string, `0` or a negative number is refused with exit code 3, naming `slow_step` and its line. |
-| `mods.<name>.path` | path | yes | The mod's folder, as `-mod` takes it. |
+| `mods.<name>.path` | path | here or in `shakedown.local.toml`, to start a setup that loads the mod | The mod's folder, as `-mod` takes it. |
 | `mods.<name>.patch` | string | no | The `CfgPatches` class whose `versionStr` each machine reports. |
 | `mods.<name>.version` | string | no | The `versionStr` of `patch` that every machine must load, compared as the exact string the machine reports, as the result file records it. A start in which any machine loaded another version, or does not load `patch`, ends `failed` before any check runs, naming the mod, the machine, the version found and the version wanted, and stops every process it started (`ENV-01`, `INT-STM-03`). The key without `patch` is refused with exit code 3, naming the key and its line. Without it any version is taken. |
 | `mods.<name>.source` | path | no | The folder of the mod's addon sources that `reload` watches. |
@@ -71,6 +71,27 @@ start_timeout = 180    # default 180 seconds (SES-04)
 | `setups.<name>.start_timeout` | integer 30-1800 | no | |
 
 A setup name and a mod name are letters, digits and `-`, starting with a letter.
+
+### One machine's folders: `shakedown.local.toml`
+
+A project shared by several contributors keeps what differs on each machine in `shakedown.local.toml`, beside `shakedown.toml` (`CFG-03`). The file is optional. Each contributor writes their own, and the project lists it in its `.gitignore`; the framework writes neither (`CFG-02`).
+
+```toml
+game = 'D:\SteamLibrary\steamapps\common\Arma 3'
+base_port = 2502
+
+[mods.cba]
+path = 'D:\SteamLibrary\steamapps\workshop\content\107410\450814997'
+```
+
+- It takes the keys `game`, `base_port` and `mods.<name>.path`, each optional, with the types and ranges of the table above. Any other key, such as `setups`, `tests` or `mods.<name>.version`, is refused as an unknown key, naming the keys it expects.
+- A key it sets takes the place of the same key of `shakedown.toml`. Every other key keeps the value of `shakedown.toml`, the other keys of the same mod included.
+- `mods.<name>` names a mod that `shakedown.toml` declares. Another name is refused, naming the mods it declares.
+- A relative path is relative to the project folder, as in `shakedown.toml`.
+- It is read fresh by every command that reads `shakedown.toml`, and both files are checked in full, also where one value takes the place of another. A mistake in it is refused with exit code 3, naming `shakedown.local.toml`, the key and its line.
+- A folder with a `shakedown.local.toml` and no `shakedown.toml` is not a project.
+
+When neither file names `game`, every command that reads the project file is refused with exit code 3, naming `game` and `shakedown.local.toml` as the file to set it in. When neither file names the `path` of a mod, the start of a setup that loads the mod is refused with exit code 4, as one of the gaps of `SES-03`, naming the mod, its key `mods.<name>.path` and `shakedown.local.toml`; `list` and every setup that does not load the mod work. A refused start whose gap is a wrong `game`, `base_port` or `path` names the file the value came from.
 
 ## Common options
 
