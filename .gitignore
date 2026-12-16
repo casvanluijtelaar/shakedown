@@ -27,3 +27,6 @@ __pycache__/
 /addon/.hemttout/
 /fixtures/*/.hemttout/
 .shakedown/
+
+# The folders of one machine, for the projects in e2e/ (CFG-03)
+shakedown.local.toml

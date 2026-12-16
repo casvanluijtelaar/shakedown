@@ -16,10 +16,11 @@ As a test author, I want to be told which key on which line of my project file i
 
 ## Acceptance criteria
 
-1. A project file with an unknown key, a missing `game`, or `clients = "two"` makes `session start`, `run` and `list` exit 3 with a message naming the key and its line; the MCP tools return `isError` with code `config-error`.
+1. A project file with an unknown key or `clients = "two"`, or a project whose files name no `game`, makes `session start`, `run` and `list` exit 3 with a message naming the key, and its line where the file holds the key; the MCP tools return `isError` with code `config-error`.
 2. `session start --setup nosuch` exits 3 naming the setups the file declares; `session_start` returns `isError` with code `unknown-setup`.
 3. After either refusal, no game process was started.
 
 ## Next to
 
+- [US-099](US-099-one-project-file-many-machines.md) (feature): one project file on machines with other folders.
 - [US-001](US-001-singleplayer-session.md) (feature): start a singleplayer session.

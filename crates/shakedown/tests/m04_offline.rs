@@ -5,64 +5,13 @@
 
 mod support;
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use serde_json::{Value, json};
-use support::{Mcp, run, run_json};
+use support::{Mcp, Place, mcp_error, run, run_json};
 
 fn exe() -> PathBuf {
     PathBuf::from(env!("CARGO_BIN_EXE_shakedown"))
-}
-
-/// A project folder and a runner folder of its own, and the environment that points there.
-struct Place {
-    dir: PathBuf,
-    home: PathBuf,
-}
-
-impl Place {
-    fn new(name: &str, toml: &str, checks: &[(&str, &str)]) -> Place {
-        let root = std::env::temp_dir().join(format!("skd-m04-{name}-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&root);
-        let dir = root.join("project");
-        let home = root.join("home");
-        std::fs::create_dir_all(dir.join("tests")).unwrap();
-        std::fs::create_dir_all(&home).unwrap();
-        std::fs::write(dir.join("shakedown.toml"), toml).unwrap();
-        for (id, text) in checks {
-            std::fs::write(dir.join("tests").join(format!("{id}.sqf")), text).unwrap();
-        }
-        Place { dir, home }
-    }
-
-    fn env(&self) -> Vec<(&'static str, String)> {
-        let h = self.home.display().to_string();
-        vec![("LOCALAPPDATA", h.clone()), ("HOME", h)]
-    }
-
-    fn with<T>(&self, f: impl FnOnce(&Path, &[(&str, &str)]) -> T) -> T {
-        let env = self.env();
-        let refs: Vec<(&str, &str)> = env.iter().map(|(k, v)| (*k, v.as_str())).collect();
-        f(&self.dir, &refs)
-    }
-
-    /// No runner was started: it would have written its file here.
-    fn no_runner(&self) {
-        let file = self.home.join("Shakedown").join("runner.json");
-        let file2 = self
-            .home
-            .join(".local")
-            .join("share")
-            .join("shakedown")
-            .join("runner.json");
-        assert!(!file.exists() && !file2.exists(), "a runner was started");
-    }
-}
-
-impl Drop for Place {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(self.dir.parent().unwrap());
-    }
 }
 
 const GOOD: &str = r#"game = 'C:\Arma 3'
@@ -90,15 +39,6 @@ fn checks() -> Vec<(&'static str, &'static str)> {
             "// @check US-031 third\n// @tags m01-3\n[] call skd_fnc_machines;\n",
         ),
     ]
-}
-
-fn mcp_error(answer: &support::Answer, code: &str) -> String {
-    assert!(answer.is_error(), "not an error: {}", answer.result);
-    let text = answer.text();
-    assert!(text.starts_with(&format!("{code}: ")), "`{text}` is not {code}");
-    // `<code>: <what is wrong>. <what to do next>.` (AGT-02)
-    assert!(text.ends_with('.') && text.matches(". ").count() >= 1, "{text}");
-    text
 }
 
 #[test]
@@ -195,13 +135,20 @@ fn us_048_agt_02_every_tool_of_the_contract_is_listed_with_an_output_schema() {
 
 #[test]
 fn us_006_a_malformed_project_file_is_refused_with_the_key_and_its_line() {
-    for (name, toml, needle) in [
-        ("unknown", format!("{GOOD}colour = 1\n"), "colour"),
-        ("nogame", GOOD.replace("game = 'C:\\Arma 3'\n", ""), "game"),
+    // A missing `game` has no line; it names the file to write it in (CFG-03).
+    for (name, toml, needle, place_named) in [
+        ("unknown", format!("{GOOD}colour = 1\n"), "colour", "line"),
+        (
+            "nogame",
+            GOOD.replace("game = 'C:\\Arma 3'\n", ""),
+            "`game`",
+            "shakedown.local.toml",
+        ),
         (
             "clients",
             GOOD.replace("mode = \"singleplayer\"", "mode = \"dedicated\"\nclients = \"two\""),
             "clients",
+            "line",
         ),
     ] {
         let place = Place::new(&format!("cfg-{name}"), &toml, &checks());
@@ -209,7 +156,7 @@ fn us_006_a_malformed_project_file_is_refused_with_the_key_and_its_line() {
             for args in [&["session", "start", "--setup", "sp"][..], &["run"], &["list"]] {
                 let (code, _, err) = run(&exe(), dir, env, args);
                 assert_eq!(code, 3, "{args:?}: {err}");
-                assert!(err.contains("line") && err.contains(needle), "{args:?}: {err}");
+                assert!(err.contains(place_named) && err.contains(needle), "{args:?}: {err}");
             }
             let mut mcp = Mcp::start(&exe(), dir, env);
             for (tool, args) in [

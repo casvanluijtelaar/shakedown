@@ -15,20 +15,23 @@ Before it starts anything, the start checks the whole environment and names ever
 
 | Checked | The gap reads |
 |---|---|
-| The game's `arma3_x64.exe`, and for a dedicated setup `arma3server_x64.exe`, in the `game` folder | `the game executable C:\...\arma3server_x64.exe (check `game` in shakedown.toml)` |
+| The game's `arma3_x64.exe`, and for a dedicated setup `arma3server_x64.exe`, in the `game` folder | `the game executable C:\...\arma3server_x64.exe (check `game` in shakedown.local.toml)` |
 | A running `steam.exe` of your Windows user | `a running Steam client of this user (start Steam and log in)` |
 | An account logged in to that Steam: Steam's login file names an account and Steam's `ActiveUser` value is not 0 | `an account logged in to Steam: Steam runs, but no account is logged in (log in to Steam)` |
 | 2 GB free on the drive of the project's `.shakedown` folder | `2 GB free on drive C:, which holds C:\project\.shakedown; it has 1.40 GB free (free space on it)` |
-| Every mod folder the setup names | `the folder C:\mods\gone of mod gone` |
+| A folder named for every mod of the setup, in `shakedown.toml` or `shakedown.local.toml` | `a folder for mod cba, which neither project file names (set `mods.cba.path` in shakedown.local.toml)` |
+| Each of those folders there | `the folder C:\mods\gone of mod gone (check `mods.gone.path` in shakedown.toml)` |
 | The framework's addon, `@shakedown\addons\shakedown_main.pbo` and `@shakedown\shakedown_x64.dll`, next to `shakedown.exe` | `the framework's addon file C:\...\@shakedown\shakedown_x64.dll (install Shakedown again)` |
 | For a dedicated setup, the five game ports from `base_port` free, read from the system's UDP table without binding them | `free ports 2462 to 2466 for the server; 2463 held by another program (stop it, or set base_port in shakedown.toml)` |
 | For a dedicated setup, the link `<game>\@shakedown`, made when missing | `the framework's link C:\...\Arma 3\@shakedown in the game folder: a folder of that name that is not a link is there (move it away)` |
+
+A gap over `game`, `base_port` or a mod's `path` names the file the value came from, `shakedown.toml` or the machine's own `shakedown.local.toml`, and `shakedown.local.toml` for a value that neither file holds. A value of `shakedown.toml` that is wrong only on your machine stays as it is there: set yours in `shakedown.local.toml`, which wins ([The project file](project-file.md#one-machines-folders-shakedownlocaltoml)).
 
 A start with a mod folder missing and a port taken:
 
 ```
 $ shakedown session start --setup dedicated
-The session cannot start; missing: the folder C:\mods\gone of mod gone; free ports 2462 to 2466 for the server; 2463 held by another program (stop it, or set base_port in shakedown.toml). Provide what is missing and start the session again.
+The session cannot start; missing: the folder C:\mods\gone of mod gone (check `mods.gone.path` in shakedown.toml); free ports 2462 to 2466 for the server; 2463 held by another program (stop it, or set base_port in shakedown.toml). Provide what is missing and start the session again.
 ```
 
 The `session_start` tool returns the same message with the error code `precondition-failed` ([AI agents and the MCP tools](agent-tools.md)). A refused start still starts the runner, which stays up about 60 s with no session; a retry within that minute meets it, which is expected.
@@ -37,14 +40,15 @@ A second start while a session runs is refused too, naming it ([One session at a
 
 ## A mod in another version
 
-Workshop mods update themselves, and a check that passed against one version of CBA or ACE says nothing about the next. To stop a start when a mod is not the version you checked against, name that version in the project file, beside the mod's `patch` ([The project file](project-file.md#pinning-a-version)):
+Workshop mods update themselves, and a check that passed against one version of CBA or ACE says nothing about the next. To stop a start when a mod is not the version you checked against, name that version in `shakedown.toml`, beside the mod's `patch` ([The project file](project-file.md#pinning-a-version)):
 
 ```toml
 [mods.ace]
-path = 'C:\Program Files (x86)\Steam\steamapps\workshop\content\107410\463939057'
 patch = "ace_main"
 version = "3.21.2.113"
 ```
+
+Every contributor shares that version. The mod's Workshop folder, its `path`, differs per machine and goes in `shakedown.local.toml`.
 
 `version` is the `versionStr` of the `patch` class, the exact string the result file records under `session.machines[].mods` for that mod, so the way to find it is to run once without the key and copy it from there. Once every machine is up, the start asks each for the versions it loaded; a machine that loaded another version, or does not load the class at all, fails the start before any check runs, and every process is stopped:
 

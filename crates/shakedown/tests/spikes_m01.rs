@@ -50,8 +50,10 @@ async fn start() -> (std::sync::Arc<Runner>, std::sync::Arc<session::Session>) {
     let spec = SetupSpec {
         setup,
         game: project.game.clone(),
+        game_file: project.game_file,
         mods: vec![],
         base_port: project.base_port,
+        base_port_file: project.base_port_file,
         project: project.root.clone(),
         lib: project.lib.clone(),
     };
@@ -290,7 +292,10 @@ async fn int_cba_01_keybind_registry_probe() {
     let mods = vec![
         config::Mod {
             name: "cba".into(),
-            path: PathBuf::from(r"C:\Program Files (x86)\Steam\steamapps\workshop\content\107410\450814997"),
+            path: Some(PathBuf::from(
+                r"C:\Program Files (x86)\Steam\steamapps\workshop\content\107410\450814997",
+            )),
+            path_file: config::ProjectFile::Shared,
             patch: Some("cba_main".into()),
             version: None,
             source: None,
@@ -299,7 +304,8 @@ async fn int_cba_01_keybind_registry_probe() {
         },
         config::Mod {
             name: "agh".into(),
-            path: agh_build(),
+            path: Some(agh_build()),
+            path_file: config::ProjectFile::Shared,
             patch: Some("agh_main".into()),
             version: None,
             source: None,
@@ -310,8 +316,10 @@ async fn int_cba_01_keybind_registry_probe() {
     let spec = SetupSpec {
         setup,
         game: project.game.clone(),
+        game_file: project.game_file,
         mods,
         base_port: project.base_port,
+        base_port_file: project.base_port_file,
         project: project.root.clone(),
         lib: project.lib.clone(),
     };

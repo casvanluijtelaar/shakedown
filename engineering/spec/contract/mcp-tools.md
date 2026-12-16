@@ -22,7 +22,7 @@ verified: [{ by: "human:casvanluijtelaar", at: 2026-11-05T09:26:08+01:00 }]
   | Code | When |
   |---|---|
   | `bad-arguments` | An input does not match the schema, or values conflict. |
-  | `config-error` | `shakedown.toml` is malformed. |
+  | `config-error` | `shakedown.toml` or `shakedown.local.toml` is malformed, or neither names `game`. |
   | `unknown-check` | A check id or tag selects nothing. |
   | `unknown-machine` | The session has no such machine. |
   | `unknown-setup` | The project has no such setup. |

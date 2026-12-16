@@ -22,9 +22,9 @@ late = 1               # a late game client p3, which a check joins (optional)
 mods = ["cba", "mymod"]
 ```
 
-- **Ports.** The server uses `base_port` (default 2402) and the next four ports; the start refuses when one is held, which it reads from the system's UDP table without binding the ports. Those ports are the game's own: `arma3server_x64.exe` and `arma3_x64.exe` open them, so Windows Firewall asks about the game's executables once, the first time the game is run, and never about `shakedown.exe`.
+- **Ports.** The server uses `base_port` (default 2402) and the next four ports; the start refuses when one is held, which it reads from the system's UDP table without binding the ports. A port taken on one machine is changed on that machine alone: set another `base_port` in its `shakedown.local.toml`, which wins over `shakedown.toml` ([The project file](project-file.md#one-machines-folders-shakedownlocaltoml)). Those ports are the game's own: `arma3server_x64.exe` and `arma3_x64.exe` open them, so Windows Firewall asks about the game's executables once, the first time the game is run, and never about `shakedown.exe`.
 - **The framework's addon.** A dedicated session loads the framework's addon through the link `<game>\@shakedown`, because a dedicated server and a headless client load an extension only from inside the game folder. The start makes that link when it is missing and points it at the installed `@shakedown` when it points elsewhere.
-- **Mods with an extension.** A mod with an extension of its own must also be inside the game folder for the server and the headless clients: link it there, as `mklink /J "<game>\@mymod" "C:\path\to\@mymod"`, and give that path in the project file.
+- **Mods with an extension.** A mod with an extension of its own must also be inside the game folder for the server and the headless clients: link it there, as `mklink /J "<game>\@mymod" "C:\path\to\@mymod"`, and give that path in `shakedown.local.toml`, since the game folder differs per machine.
 - **The server.** Every server the framework starts is the session's own: `loopback = 1`, BattlEye off, named `shakedown <session id>`, and every client is told to connect to it alone.
 
 ## Starting and stopping

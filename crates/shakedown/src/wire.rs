@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::checks::CheckRef;
-use crate::config::{Mod, Setup};
+use crate::config::{Mod, ProjectFile, Setup};
 use crate::error::CliError;
 
 /// A setup with everything the runner needs to start it, resolved by the client from the
@@ -17,9 +17,11 @@ use crate::error::CliError;
 pub struct SetupSpec {
     pub setup: Setup,
     pub game: PathBuf,
+    pub game_file: ProjectFile,
     pub mods: Vec<Mod>,
     /// The server's game port; it and the next four are the session's (`SES-03`).
     pub base_port: u16,
+    pub base_port_file: ProjectFile,
     /// The project folder and its library folder, which the session reads when it starts
     /// (`API-06`).
     #[serde(default)]

@@ -64,25 +64,34 @@ or unpack `shakedown-windows-x64.zip` from the [latest release](https://github.c
 
 ## Quickstart
 
-A project is a folder with a `shakedown.toml`. Put it in your mod's repository:
+A project is a folder with a `shakedown.toml`. Put it in your mod's repository and commit it:
 
 ```toml
-game = 'C:\Program Files (x86)\Steam\steamapps\common\Arma 3'
 tests = "tests"
-
-[mods.mymod]
-path = 'C:\path\to\mymod\.hemttout\build'
-patch = "mymod_main"
 
 [setups.sp]
 mode = "singleplayer"
-mods = ["mymod"]
+mods = []
 
 [setups.dedicated]
 mode = "dedicated"
 clients = 2
-mods = ["mymod"]
+mods = []
 ```
+
+Beside it, a `shakedown.local.toml` names your own Arma 3 folder:
+
+```toml
+game = 'C:\Program Files (x86)\Steam\steamapps\common\Arma 3'
+```
+
+List that file in the project's `.gitignore`:
+
+```
+shakedown.local.toml
+```
+
+There are two files because the game and its mods lie in other folders on every machine: the team shares the first, and each contributor writes their own second.
 
 Save a first test as `tests\smoke.sqf`:
 
@@ -113,7 +122,17 @@ pass    smoke  (0.0 s)
 > shakedown run --setup dedicated
 ```
 
-Each command starts the game in that setup, runs the test and stops the game. To keep the game running between runs, use `shakedown session start --setup sp`, then `shakedown run` as often as you like, and `shakedown session stop`. No mod yet? Leave out `[mods.mymod]` and write `mods = []`.
+Each command starts the game in that setup, runs the test and stops the game. To keep the game running between runs, use `shakedown session start --setup sp`, then `shakedown run` as often as you like, and `shakedown session stop`.
+
+To test your mod, declare it in `shakedown.toml` with the folder its build ends in, relative to the project folder, and load it in both setups with `mods = ["mymod"]`:
+
+```toml
+[mods.mymod]
+path = '.hemttout\build'
+patch = "mymod_main"
+```
+
+A Workshop mod such as CBA lies in another folder on every machine, so its `path` goes in `shakedown.local.toml` ([The project file](docs/project-file.md#one-machines-folders-shakedownlocaltoml)).
 
 The [quickstart](docs/quickstart.md) walks through each step and how to read the result.
 

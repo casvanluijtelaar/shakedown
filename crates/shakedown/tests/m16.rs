@@ -123,7 +123,10 @@ fn us_085_env_01_every_gap_is_named_at_once() {
     let before = game_pids();
     let (code, out, err) = cmd(&dir, &["session", "start", "--setup", "gaps"]);
     assert_eq!(code, 4, "{out} {err}");
-    assert!(err.contains(r"the folder C:\no\such\mod of mod gone"), "{err}");
+    assert!(
+        err.contains(r"the folder C:\no\such\mod of mod gone (check `mods.gone.path` in shakedown.toml)"),
+        "{err}"
+    );
     assert!(err.contains(&format!("{} held by another program", port + 1)), "{err}");
     assert!(game_pids().iter().all(|p| before.contains(p)), "a game process started");
 
@@ -136,7 +139,10 @@ fn us_085_env_01_every_gap_is_named_at_once() {
         "{}",
         answer.result
     );
-    assert!(text.contains(r"the folder C:\no\such\mod of mod gone"), "{text}");
+    assert!(
+        text.contains(r"the folder C:\no\such\mod of mod gone (check `mods.gone.path` in shakedown.toml)"),
+        "{text}"
+    );
     assert!(
         text.contains(&format!("{} held by another program", port + 1)),
         "{text}"

@@ -62,7 +62,7 @@ Each word below means this and only this in the spec, the contract, the docs and
 
 | Word | Meaning |
 |---|---|
-| **Project** | A folder with a `shakedown.toml` file: the mod repository that uses Shakedown. It names the game, the mods, the setups and the tests folder, which holds the checks. |
+| **Project** | A folder with a `shakedown.toml` file: the mod repository that uses Shakedown. It names the game, the mods, the setups and the tests folder, which holds the checks. A `shakedown.local.toml` beside it names the folders of one contributor's machine (`CFG-03`). |
 | **Setup** | A named, declared shape of a session in the project file: its mode (`singleplayer` or `dedicated`), the number of game clients and headless clients, the mods loaded and the world. Examples: `sp`, `dedicated-2`. |
 | **Session** | The set of game processes started for one setup and kept running while many checks run against it, with the one long-running session mission they play. A session has an id, a token and a folder. At most one session runs on the machine at a time. |
 | **Session mission** | The mission the runner generates for a session. It places the playable units and headless client slots of the setup, loads the in-game agent, and runs until the session stops or restarts it. |

@@ -21,12 +21,15 @@ The session cannot start; missing: a running Steam client of this user (start St
 |---|---|
 | `a running Steam client of this user (start Steam and log in)` | Start Steam and log in to an account that owns Arma 3, then start again. |
 | `an account logged in to Steam: Steam runs, but no account is logged in (log in to Steam)` | Log in to Steam. |
-| `the game executable ... (check `game` in shakedown.toml)` | Point `game` at the folder that holds `arma3_x64.exe`, and for a dedicated setup `arma3server_x64.exe`. |
-| `the folder ... of mod ...` | Fix the mod's `path`, or build the mod first. |
+| `the game executable ... (check `game` in shakedown.local.toml)` | In the file it names, point `game` at the folder that holds `arma3_x64.exe`, and for a dedicated setup `arma3server_x64.exe`. |
+| `a folder for mod cba, which neither project file names (set `mods.cba.path` in shakedown.local.toml)` | Add the mod's folder on your machine to `shakedown.local.toml`: `path` under `[mods.cba]`. |
+| `the folder ... of mod ... (check `mods.<name>.path` in ...)` | Fix the mod's `path` in the file it names, or build the mod first. |
 | `the framework's addon file ... (install Shakedown again)` | Keep `@shakedown` next to `shakedown.exe`, or install again. |
 | `2 GB free on drive ...` | Free space on the drive that holds the project's `.shakedown` folder; old run and session folders there can go. |
-| `free ports 2402 to 2406 for the server; ... held by another program` | Stop the program holding them, often a game or server left from another run, or set `base_port` in `shakedown.toml`. |
+| `free ports 2402 to 2406 for the server; ... held by another program` | Stop the program holding them, often a game or server left from another run, or set another `base_port` in your `shakedown.local.toml` ([Ports](#ports)). |
 | `the framework's link ...\@shakedown in the game folder: a folder of that name that is not a link is there (move it away)` | Move the real `@shakedown` folder out of the game folder. |
+
+When the file named is `shakedown.toml`, which your colleagues share, and the value is wrong only on your machine, leave it and set yours in `shakedown.local.toml`, which wins ([The project file](project-file.md#one-machines-folders-shakedownlocaltoml)).
 
 Through the [MCP tools](agent-tools.md) the same refusal is `precondition-failed`.
 
@@ -39,11 +42,19 @@ Through the [MCP tools](agent-tools.md) the same refusal is `precondition-failed
 
 ## Ports
 
-A dedicated server uses `base_port` (default 2402) and the next four ports, and the start refuses when one is held. Another game or server on the machine, or a server left by a session that did not stop, holds them. Check `shakedown status` for a session still up and stop it with `shakedown session stop`. Otherwise give the project another `base_port`, from 1024 to 65530. A singleplayer setup uses no server port.
+A dedicated server uses `base_port` (default 2402) and the next four ports, and the start refuses when one is held. Another game or server on the machine, or a server left by a session that did not stop, holds them. Check `shakedown status` for a session still up and stop it with `shakedown session stop`. Otherwise set another `base_port`, from 1024 to 65530, in your `shakedown.local.toml`, which changes it on your machine alone. A singleplayer setup uses no server port.
 
 ## The project file is refused
 
-A command that reads `shakedown.toml` refuses a file with a mistake, exit code 3, naming the key and its line ([The project file](project-file.md#mistakes)). The folder of the check files is the key `tests`, default `tests`; a file that names it with `checks` is refused as an unknown key. Through the MCP tools the same refusal is `config-error`.
+A command that reads the project refuses a mistake in `shakedown.toml` or `shakedown.local.toml`, exit code 3, naming the file, the key and its line ([The project file](project-file.md#mistakes)). `shakedown.local.toml` takes only `game`, `base_port` and `mods.<name>.path`, and only for mods that `shakedown.toml` declares. The folder of the check files is the key `tests`, default `tests`; a file that names it with `checks` is refused as an unknown key. Through the MCP tools the same refusal is `config-error`.
+
+A project you have just cloned has no `shakedown.local.toml`, so it may name no game:
+
+```
+Neither shakedown.toml nor shakedown.local.toml names `game`, the Arma 3 installation folder. Write it in C:\mods\mymod\shakedown.local.toml, such as: game = 'C:\Program Files (x86)\Steam\steamapps\common\Arma 3'.
+```
+
+Write that file with your own folders, and leave `shakedown.toml` as it is.
 
 ## A check's header is wrong
 

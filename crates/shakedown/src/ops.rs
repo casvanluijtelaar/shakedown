@@ -37,8 +37,10 @@ pub fn spec(project: &config::Project, name: &str) -> Result<SetupSpec, CliError
     Ok(SetupSpec {
         setup,
         game: project.game.clone(),
+        game_file: project.game_file,
         mods,
         base_port: project.base_port,
+        base_port_file: project.base_port_file,
         project: project.root.clone(),
         lib: project.lib.clone(),
     })

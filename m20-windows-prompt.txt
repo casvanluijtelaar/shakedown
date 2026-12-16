@@ -1,0 +1,7 @@
+You are the coordinator. Read CLAUDE.md and engineering/coordinator.md in full and follow them. The playbook's paths `spec/`, `plan/` and `acceptance/` are under `engineering/`, and milestone reports are in `engineering/plan/reports/`.
+
+Milestone M20 (`engineering/plan/milestones/m20.md`) has had its build round, on a Mac with no game. `engineering/plan/reports/m20.md` says what was built and what has never run on Windows or against Arma 3. Go on from step 2 of the loop, "Test".
+
+Start one test developer subagent with the playbook's frame. Its task: build and install the framework from `main` as `engineering/acceptance/README.md` says, write the checks for every story of M20, and check exit criteria 1, 2 and 4 of the milestone. It runs M20's checks once, plus once each the earlier checks that cover what M20 changed, selected with `--check`, not the full suite. It writes its findings to `engineering/acceptance/findings/m20/` and the result to `engineering/acceptance/coverage/m20.md`. Do not tell it what to check beyond that.
+
+Then run the fix and verify rounds as the playbook says, showing me each set of findings, until every finding is verified and every story has a passing check. Stop there: give me the demo's commands and what to look for, and wait for me before the close. Do not push, tag or release anything.

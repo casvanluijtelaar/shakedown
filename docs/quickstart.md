@@ -1,7 +1,7 @@
 ---
 type: Documentation
 title: Quickstart
-description: From nothing to a first passing check in singleplayer and on a dedicated server - install Shakedown, write a project file and a check, run it, keep a session up, and read the result and the exit code.
+description: From nothing to a first passing check in singleplayer and on a dedicated server - install Shakedown, write the project's two files and a check, run it, keep a session up, and read the result and the exit code.
 status: draft
 ---
 
@@ -39,36 +39,64 @@ shakedown 0.2.0
 
 [Installing, upgrading and removing](install.md) has the details of each way.
 
-## 2. A project file
+## 2. The project's two files
 
-A project is a folder that holds a file named `shakedown.toml`. Put it in your mod's repository, at the root or in a folder of its own:
+A project is a folder that holds a file named `shakedown.toml`. Put it in your mod's repository, at the root or in a folder of its own, and commit it:
 
 ```toml
-game = 'C:\Program Files (x86)\Steam\steamapps\common\Arma 3'
 tests = "tests"
-
-[mods.mymod]
-path = 'C:\path\to\mymod\.hemttout\build'
-patch = "mymod_main"
 
 [setups.sp]
 mode = "singleplayer"
-mods = ["mymod"]
+mods = []
 
 [setups.dedicated]
 mode = "dedicated"
 clients = 2
-mods = ["mymod"]
+mods = []
 ```
 
-- `game` is the Arma 3 folder, the one that holds `arma3_x64.exe`.
-- `[mods.mymod]` declares a mod: `path` is the folder the game loads, such as HEMTT's build output, and `patch` a `CfgPatches` class of the mod, whose version the result file records.
+Beside it, write a `shakedown.local.toml` with the Arma 3 folder of your own machine, the one that holds `arma3_x64.exe`:
+
+```toml
+game = 'C:\Program Files (x86)\Steam\steamapps\common\Arma 3'
+```
+
+Keep that second file out of git with this line in the project's `.gitignore`:
+
+```
+shakedown.local.toml
+```
+
+- `shakedown.toml` is what everyone who works on the mod shares. It names no folder of one machine.
+- `shakedown.local.toml` is yours alone. It holds what differs on each machine: the game folder, the folders of Workshop mods and, when a port is taken, `base_port`.
+- `tests` is the folder of the check files.
 - Each `[setups.<name>]` is one way to run the checks: a mode and the mods it loads. `sp` is singleplayer; `dedicated` is a dedicated server with two game clients, `p1` and `p2`.
 - Single quotes keep the backslashes of Windows paths as they are.
 
-No mod yet? Leave out the `[mods.mymod]` table and write `mods = []` in both setups. The check below needs nothing but the game.
+### Someone who clones the project
 
-For a CBA-based mod, declare CBA too and list it first; [The project file](project-file.md) shows that and every other key.
+A contributor who clones the project writes their own `shakedown.local.toml`, and nothing else. Until they do, every command that reads the project says so:
+
+```
+> shakedown list
+Neither shakedown.toml nor shakedown.local.toml names `game`, the Arma 3 installation folder. Write it in C:\mods\mymod\shakedown.local.toml, such as: game = 'C:\Program Files (x86)\Steam\steamapps\common\Arma 3'.
+```
+
+### Your mod
+
+The check below needs nothing but the game, so add your mod before it or after it passes. Declare it in `shakedown.toml` and write `mods = ["mymod"]` in both setups:
+
+```toml
+[mods.mymod]
+path = '.hemttout\build'
+patch = "mymod_main"
+```
+
+- `path` is the folder the game loads, such as HEMTT's build output. Build the mod first; a relative path starts at the project folder, so it holds for everyone who clones the repository.
+- `patch` is a `CfgPatches` class of the mod, whose version the result file records.
+
+For a CBA-based mod, declare CBA too and list it first, with its Workshop folder in `shakedown.local.toml`; [The project file](project-file.md#one-machines-folders-shakedownlocaltoml) shows that and every other key.
 
 ## 3. A first check
 
@@ -190,7 +218,7 @@ Git ignores everything in `.shakedown\`. See [Results and the result file](resul
 | `0` | Every check that ran passed. |
 | `1` | A check failed. |
 | `2` | None failed, but one was `invalid`, a check could not run because its session did not start or broke, or the run was stopped. |
-| `3` | The request is wrong, such as an unknown check or a mistake in `shakedown.toml`. |
+| `3` | The request is wrong, such as an unknown check or a mistake in one of the project's two files. |
 | `4` | The request cannot be done now, such as no session, Steam not running or a port taken. |
 | `5` | Shakedown itself failed; the message names its log. |
 
@@ -222,6 +250,6 @@ See [Outcomes and a broken session](outcomes-and-broken-sessions.md).
 ## Where next
 
 - [Writing checks](writing-checks.md) and [The check API](check-api.md) for everything a check can do.
-- [The project file](project-file.md) for CBA, ACE, versions and the other keys.
+- [The project file](project-file.md) for CBA, ACE, the folders of each contributor's machine, versions and the other keys.
 - [Reloading changed mod files](reloading.md) to get a changed mod file into a running session.
 - [AI agents and the MCP tools](agent-tools.md) to let an AI agent run and write checks.

@@ -54,11 +54,11 @@ The game must load a build of your files, not your files themselves, so the file
 
 ```toml
 [mods.mymod]
-path = 'C:\mods\mymod\.hemttout\build'   # the build the game loads
+path = '.hemttout\build'    # the build the game loads, relative to the project folder
 patch = "mymod_main"
-source = 'C:\mods\mymod\addons'           # your files, which reload watches
+source = 'addons'           # your files, which reload watches
 prefix = 'z\mymod\addons'
-rebuild = 'cd /d C:\mods\mymod && hemtt build'
+rebuild = 'hemtt build'     # run in the project folder
 ```
 
 - **`source`** is the folder of your addon folders. `reload` compares every file under it with the snapshot taken when the session last became ready.
