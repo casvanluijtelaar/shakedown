@@ -336,8 +336,8 @@ def us006_bad_file(ctx):
             said = message(a)
             assert a.code == 3, f"{what}: {a}, expected exit 3: {said[:300]}"
             assert re.search(rf"\b{key}\b", said), f"{what}: `{argv[0]}` does not name the key {key}: {said[:300]}"
-            assert "line" in said and (line is None or re.search(rf"\b{line}\b", said)), \
-                f"{what}: `{argv[0]}` does not name the line {line}: {said[:300]}"
+            want = "shakedown.local.toml" if line is None else f"line {line}"
+            assert want in said, f"{what}: `{argv[0]}` does not name {want}: {said[:300]}"
         with Mcp(root, ctx.install, ctx.log) as m:
             for tool, args in (("session_start", {"setup": setup}), ("run_start", {"ids": [SEL_A]}), ("list_checks", {})):
                 text = tool_error(m.call(tool, args)[0], "config-error")
