@@ -9,7 +9,8 @@ for: developer
 checks: ["US-109 RUN-08 RES-04 the crash dumps of each worker's lost game are in the run folder under dumps/<worker>/<machine>/, where the result file names them"]
 stories: [US-109]
 generated: { by: "claude-code/tester", at: 2026-12-18T14:07:21-08:00 }
-addressed: []
+addressed:
+  - { by: "claude-code/developer", at: 2026-12-18T14:31:31-08:00, note: "A worker session knows its worker, so the execution's reason copies a lost machine's dumps to dumps/<worker>/<machine>/ only, the folder the result file's worker names, and nothing goes to dumps/<machine>/. The unit test us_109_run_08_res_04_a_workers_dumps_go_only_to_dumps_worker_machine and the end-to-end test us_109_run_08_every_worker_broken_leaves_the_rest_not_run_and_exits_2, whose workers crash, prove it; the check passes." }
 verified: []
 ---
 
