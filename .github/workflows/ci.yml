@@ -1,23 +1,56 @@
 name: CI
 
+# The gates of NFR-MT-03: on every pull request, and on every push to main as the first job of
+# release.yml, which calls this workflow so that the gates run once per push. With the input ref,
+# the gates run on that commit instead, as release.yml does for a release whose tagged commit is
+# not the commit of its run (DST-06). Runs no game. Versions looked up on 2026-12-18
+# (engineering/spec/07-tech-stack.md); every action is pinned to the commit of its release.
+
 on:
-  push:
-    branches: [main]
   pull_request:
+  workflow_call:
+    inputs:
+      ref:
+        description: The commit to run the gates on; the commit of the run when empty.
+        type: string
+        default: ""
+
+permissions:
+  contents: read
 
 jobs:
+  # NFR-MT-04, US-103: the commits the push or the pull request brings are in Conventional Commits
+  # form. A run on a given ref checks no range, since the push that brought it was checked.
+  commits:
+    name: Commit form
+    if: ${{ !inputs.ref }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Check the commits' form
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: python3 tools/commit_check.py "$BASE" "$HEAD"
+
   bundle-check:
     name: OKF bundle check
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
       - run: pip install PyYAML==6.0.3
       - run: python3 tools/okf_check.py
 
-  # The gates of NFR-MT-03 that need no game. Versions looked up on 2026-11-05 (engineering/spec/07-tech-stack.md).
   rust:
     name: Rust (${{ matrix.os }})
     strategy:
@@ -26,15 +59,19 @@ jobs:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
       - run: rustup toolchain install 1.99.1 --profile minimal --component rustfmt,clippy && rustup default 1.99.1
       - run: cargo fmt --check
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test
-      # The tests of the release packaging and the one-line install (DST-01, DST-03, NFR-LG-04).
-      - uses: actions/setup-python@v7
+      # The tests of the release packaging, the one-line install, the winget step, the commit form
+      # and the workflows (DST-01, DST-03, DST-05 to DST-07, NFR-LG-04, NFR-MT-04).
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
+      - run: pip install PyYAML==6.0.3
       - run: python -m unittest discover -s tools -p "test_*.py"
       - if: runner.os == 'Windows'
         run: powershell -NoProfile -File tools/test_install.ps1
@@ -43,10 +80,12 @@ jobs:
     name: HEMTT check
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
       # The action reads GITHUB_TOKEN from the environment to list HEMTT's releases with an
       # authenticated request, which keeps it clear of the unauthenticated API rate limit.
-      - uses: arma-actions/hemtt@v1
+      - uses: arma-actions/hemtt@a0570ddd80d2b7be9c0f052494c0f700b42668dd # v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:

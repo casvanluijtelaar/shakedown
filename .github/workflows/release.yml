@@ -1,28 +1,78 @@
 name: Release
 
-# A tag v<version> builds the GitHub release of that version (DST-01) and, for a version with no
-# pre-release part whose package is already in microsoft/winget-pkgs, submits it to winget (DST-02).
-# Runs no game. Versions looked up on 2026-11-21 (engineering/spec/07-tech-stack.md).
+# On every push to main: the gates (NFR-MT-03), then release-please keeps the one release pull
+# request up to date (DST-05). When the push is the merge of that pull request, release-please tags
+# the merge commit and makes a draft release, and the same run builds the release from the tagged
+# commit, attaches its files, publishes it (DST-06, DST-01) and takes it to winget (DST-07, DST-02).
+# The build runs in this run because a tag made with GITHUB_TOKEN starts no workflow of its own
+# (research 40-release-please.md). Runs no game. Versions looked up on 2026-12-18
+# (engineering/spec/07-tech-stack.md); every action is pinned to the commit of its release.
 
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
 
 permissions:
   contents: read
 
 jobs:
-  release:
+  gates:
+    name: Gates
+    uses: ./.github/workflows/ci.yml
+
+  release-please:
+    name: Release pull request
+    needs: gates
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    # Two runs of release-please never work on the pull request or the release at once; a run
+    # waits for the one before it.
+    concurrency:
+      group: release-please
+      cancel-in-progress: false
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+      sha: ${{ steps.release.outputs.sha }}
+    steps:
+      - id: release
+        uses: googleapis/release-please-action@551209b7dd10cb61b2fbcdce28aa097d1e689759 # v5.0.3
+        with:
+          # Q-REL-01, option 1: the repository's GITHUB_TOKEN, which needs "Allow GitHub Actions to
+          # create and approve pull requests" on. This is the one place the token is named: option 2
+          # is a secret holding a personal access token or an app token here instead.
+          token: ${{ secrets.GITHUB_TOKEN }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  # A release is built only from a commit whose gates passed: when release-please releases a merge
+  # an earlier run did not reach, its tagged commit is not this run's, and the gates run on it.
+  gates-tagged:
+    name: Gates of the tagged commit
+    needs: release-please
+    if: ${{ needs.release-please.outputs.release_created == 'true' && needs.release-please.outputs.sha != github.sha }}
+    uses: ./.github/workflows/ci.yml
+    with:
+      ref: ${{ needs.release-please.outputs.sha }}
+
+  build:
     name: Build and publish
+    needs: [release-please, gates-tagged]
+    if: ${{ !cancelled() && needs.release-please.outputs.release_created == 'true' && (needs.gates-tagged.result == 'success' || needs.gates-tagged.result == 'skipped') }}
     runs-on: windows-latest
     permissions:
       contents: write
     env:
-      TAG: ${{ github.ref_name }}
+      TAG: ${{ needs.release-please.outputs.tag_name }}
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.release-please.outputs.sha }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
       # Before anything is built: a tag that differs from the workspace version stops the job.
@@ -32,7 +82,7 @@ jobs:
           python -c "import sys; sys.path.insert(0, 'tools'); import package; sys.exit(package.check_tag(sys.argv[1], package.workspace_version()))" $env:TAG
           if ($LASTEXITCODE -ne 0) { exit 1 }
       - run: rustup toolchain install 1.99.1 --profile minimal && rustup default 1.99.1
-      - uses: arma-actions/hemtt@v1
+      - uses: arma-actions/hemtt@a0570ddd80d2b7be9c0f052494c0f700b42668dd # v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
@@ -43,33 +93,79 @@ jobs:
           # Keeps the runner's own folders out of the paths compiled into the binaries.
           $env:RUSTFLAGS = "--remap-path-prefix=$env:GITHUB_WORKSPACE=shakedown --remap-path-prefix=$env:USERPROFILE\.cargo=cargo"
           python tools/package.py --tag $env:TAG
-      - name: Publish the GitHub release
+      # The release stays a draft, which releases/latest never names, until its three files are on it.
+      - name: Attach the files to the draft release
+        shell: pwsh
+        run: |
+          gh release upload $env:TAG target/dist/shakedown-windows-x64.zip target/dist/shakedown-windows-x64.zip.sha256 tools/install.ps1 --clobber
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: Publish the release
         shell: pwsh
         run: |
           $version = $env:TAG.Substring(1)
-          $flags = @()
-          if ($version.Contains('-')) { $flags += '--prerelease' } else { $flags += '--latest' }
-          $notes = "Shakedown $version for 64-bit Windows. Install it with:`n`n    irm https://github.com/${{ github.repository }}/releases/download/$env:TAG/install.ps1 | iex`n`nor see docs/install.md. Licensed GPL-2.0-or-later; the zip holds LICENSE and THIRD-PARTY-LICENSES.txt."
-          gh release create $env:TAG target/dist/shakedown-windows-x64.zip target/dist/shakedown-windows-x64.zip.sha256 tools/install.ps1 --title "Shakedown $version" --notes $notes --verify-tag @flags
+          $flags = if ($version.Contains('-')) { @('--prerelease', '--latest=false') } else { @('--prerelease=false', '--latest') }
+          gh release edit $env:TAG --draft=false --title "Shakedown $version" @flags
           if ($LASTEXITCODE -ne 0) { exit 1 }
-      - name: Submit to winget
-        if: ${{ !contains(github.ref_name, '-') }}
+
+  # A failure here leaves the published release as it is; running the failed job again finishes it.
+  winget:
+    name: Winget
+    needs: [release-please, build]
+    if: ${{ !cancelled() && needs.build.result == 'success' && !contains(needs.release-please.outputs.tag_name, '-') }}
+    runs-on: windows-latest
+    env:
+      TAG: ${{ needs.release-please.outputs.tag_name }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.release-please.outputs.sha }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Fetch the release's hash
         shell: pwsh
         env:
-          WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh api repos/microsoft/winget-pkgs/contents/manifests/c/casvanluijtelaar/Shakedown --silent 2>$null
-          if ($LASTEXITCODE -ne 0) {
-            Write-Output "::notice::casvanluijtelaar.Shakedown is not in microsoft/winget-pkgs yet, so nothing was submitted. The first version is the owner's to submit with komac new (DST-02)."
-            exit 0
-          }
-          if (-not $env:WINGET_TOKEN) { Write-Output "::error::The repository secret WINGET_TOKEN is not set."; exit 1 }
+          gh release download $env:TAG --pattern shakedown-windows-x64.zip.sha256 --dir target/dist --clobber
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      # Moves the open first submission to this version, or says which route the package takes.
+      - name: Move the open submission
+        id: route
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.WINGET_TOKEN }}
+        run: |
+          if (-not $env:GH_TOKEN) { Write-Output "::error::The repository secret WINGET_TOKEN is not set (DST-07)."; exit 1 }
+          $version = $env:TAG.Substring(1)
+          python tools/winget.py submit --version $version --sha256-file target/dist/shakedown-windows-x64.zip.sha256
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: Download Komac
+        if: ${{ steps.route.outputs.route == 'update' }}
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
           $komac = "komac-2.17.2-x86_64-pc-windows-msvc.exe"
           gh release download v2.17.2 --repo russellbanks/Komac --pattern $komac --pattern SHA256SUMS
           if ($LASTEXITCODE -ne 0) { exit 1 }
           $want = ((Get-Content SHA256SUMS | Where-Object { $_ -match [regex]::Escape($komac) }) -split '\s+')[0]
           $got = (Get-FileHash -Algorithm SHA256 $komac).Hash
           if (-not $want -or $got -ne $want) { Write-Output "::error::$komac has SHA-256 $got, SHA256SUMS says $want."; exit 1 }
+      # DEF-36: Komac writes the update without submitting it, the installer manifest is checked
+      # for ArchiveBinariesDependOnPath (DST-02), and only then is it submitted.
+      - name: Write, check and submit the update with Komac
+        if: ${{ steps.route.outputs.route == 'update' }}
+        shell: pwsh
+        env:
+          WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+        run: |
+          $komac = ".\komac-2.17.2-x86_64-pc-windows-msvc.exe"
           $version = $env:TAG.Substring(1)
-          & ".\$komac" update casvanluijtelaar.Shakedown --version $version --urls "https://github.com/${{ github.repository }}/releases/download/$env:TAG/shakedown-windows-x64.zip" --submit --token $env:WINGET_TOKEN
+          & $komac update casvanluijtelaar.Shakedown --version $version --urls "https://github.com/${{ github.repository }}/releases/download/$env:TAG/shakedown-windows-x64.zip" --exit --output komac-out --token $env:WINGET_TOKEN
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          python tools/winget.py check komac-out
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          & $komac submit komac-out --yes --token $env:WINGET_TOKEN
           if ($LASTEXITCODE -ne 0) { exit 1 }
