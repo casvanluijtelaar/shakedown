@@ -65,7 +65,7 @@ Each word below means this and only this in the spec, the contract, the docs and
 |---|---|
 | **Project** | A folder with a `shakedown.toml` file: the mod repository that uses Shakedown. It names the game, the mods, the setups and the tests folder, which holds the checks. A `shakedown.local.toml` beside it names the folders of one contributor's machine (`CFG-03`). |
 | **Setup** | A named, declared shape of a session in the project file: its mode (`singleplayer` or `dedicated`), the number of game clients and headless clients, the mods loaded and the world. Examples: `sp`, `dedicated-2`. |
-| **Session** | The set of game processes started for one setup and kept running while many checks run against it, with the one long-running session mission they play. A session has an id, a token and a folder. At most one session runs on the machine at a time. |
+| **Session** | The set of game processes started for one setup and kept running while many checks run against it, with the one long-running session mission they play. A session has an id, a token and a folder. At most one session runs on the machine at a time, apart from the workers of one parallel run (`RUN-08`). |
 | **Session mission** | The mission the runner generates for a session. It places the playable units and headless client slots of the setup, loads the in-game agent, and runs until the session stops or restarts it. |
 | **Machine** | One game process of a session, named by its role: `server`, `p1` to `pN` for game clients, `hc1` to `hcN` for headless clients. A singleplayer session has one machine, `p1`, which `server` also names. A machine's name is also its profile name (`-name`). |
 | **Lead machine** | The machine a check's body runs on: `server` on a dedicated session, `p1` in singleplayer. |
@@ -73,7 +73,8 @@ Each word below means this and only this in the spec, the contract, the docs and
 | **Check id** | A check's file path relative to the tests folder, with `/` as separator and without the `.sqf` extension, such as `rope/US-012-hook-holds`. |
 | **Step** | A named, timed part of a check, made with `skd_fnc_step`. Steps nest. Every error, wait and assertion is recorded against the innermost step that was running. |
 | **Tag** | A word in a check's header used to select it, such as a story ID (`US-012`), a finding ID (`m01-3`) or `smoke`. |
-| **Run** | One execution of a selected list of checks against one session, started by one command or tool call. A run has an id and writes one result file. A session serves many runs. |
+| **Worker** | One of the singleplayer sessions of a parallel run, `w1` to `wN`, each with its own `p1`. The run hands each check execution to the next worker that is free (`RUN-08`). |
+| **Run** | One execution of a selected list of checks against one session, or spread over the workers of a parallel run, started by one command or tool call. A run has an id and writes one result file. A session serves many runs. |
 | **Outcome** | The verdict of one check in one run: `pass`, `fail` or `invalid`, always with a reason when it is not `pass`. Defined in [01-domain-model.md](01-domain-model.md). |
 | **Wait** | A poll of a condition on a machine until it holds or a ceiling passes. Never a fixed sleep. |
 | **Ceiling** | The longest a wait, a check or a call may take. Each has two: the in-game ceiling on real time (`diag_tickTime`) inside the game, and the runner ceiling on the wall clock in the runner. |

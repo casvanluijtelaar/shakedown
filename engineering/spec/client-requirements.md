@@ -132,6 +132,7 @@ A working MVP early beats a careful product late. The plan puts a usable framewo
 | CR-40 | Run a single check, a list of checks, or the checks that name a story or a finding. | Test author, mod developer | must |
 | CR-41 | Choose the setup per check (singleplayer or dedicated, which mods loaded) and run each check only in the setups it needs. | Test author | should |
 | CR-42 | Report the time of every step, so a slow check shows. | Test author | should |
+| CR-72 | Run a singleplayer suite over several games at once on one machine, as many as its memory holds, so a long suite ends sooner. | Test author | could |
 
 ### Authoring and reporting
 
