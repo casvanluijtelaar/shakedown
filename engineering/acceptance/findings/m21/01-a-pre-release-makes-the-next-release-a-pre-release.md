@@ -11,7 +11,8 @@ stories: [US-102, US-104, US-105]
 generated: { by: "claude-code/tester", at: 2026-12-18T03:58:30-08:00 }
 addressed:
   - { by: "claude-code/developer", at: 2026-12-18T04:39:28-08:00, note: "Spec: release-please 17.13.0 keeps the pre-release part on a raise (PatchVersionUpdate, read with gh), so the first commit after a pre-release's release carries Release-As: with its plain version, such as 0.2.4 after 0.2.4-rc.1. Changed engineering/spec/03-functional-requirements.md (DST-05), engineering/plan/implementation-plan.md (rule 17), CLAUDE.md (Commits are Conventional Commits), engineering/plan/milestones/m21.md (criterion 4, owner's step 5) and engineering/plan/reports/m21.md (decisions, owner's step 6). No code changes; the check US-102 DST-05 one open release pull request shows the proposed version once the owner has pushed that commit." }
-verified: []
+verified:
+  - { by: "claude-code/tester", at: 2026-12-18T04:42:30-08:00 }
 ---
 
 # After a pre-release, release-please proposes the next release as a pre-release
