@@ -15,7 +15,7 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parent.parent
 sys.path.insert(0, str(HERE))
 
-from harness import driver, m00, m01, m02, m03, m04, m05, m06, m07, m08, m09, m10, m11, m12, m13, m14, m15, m16, m17, m18, m19, m20  # noqa: E402,F401  (importing a module registers its checks)
+from harness import driver, m00, m01, m02, m03, m04, m05, m06, m07, m08, m09, m10, m11, m12, m13, m14, m15, m16, m17, m18, m19, m20, m21  # noqa: E402,F401  (importing a module registers its checks)
 from harness.core import AFTER_SESSION, BATCHES, CHECKS, SETUPS, Context  # noqa: E402
 
 DEFAULT_GAME = r"C:\Program Files (x86)\Steam\steamapps\common\Arma 3"
@@ -101,10 +101,10 @@ def main():
     args = ap.parse_args()
     sys.stdout.reconfigure(errors="replace")  # an RPT line in a message may hold a character the console cannot show
 
-    # A "nosteam" check needs Steam stopped and a "claude" check starts Claude Code, so each runs only
-    # when a --check value selects it.
+    # A "nosteam" check needs Steam stopped, a "claude" check starts Claude Code, and a "github" check judges what
+    # the owner's steps on GitHub left, so each runs only when a --check value selects it.
     selected = [c for c in CHECKS if any(f in c.name for f in args.check)
-                or not args.check and c.phase not in ("nosteam", "claude")]
+                or not args.check and c.phase not in ("nosteam", "claude", "github")]
     selected = [c for c in selected if not any(s in c.name for s in args.skip)]
     if args.list:
         for c in selected:
@@ -154,7 +154,7 @@ def main():
 
     log(f"shakedown {exe}, project {project}")
 
-    for c in [c for c in selected if c.phase == "offline"]:
+    for c in [c for c in selected if c.phase in ("offline", "github")]:
         run_check(c, 1)
 
     in_session = [c for c in selected if c.phase in ("nosteam", "claude", "start", "session", "end")]

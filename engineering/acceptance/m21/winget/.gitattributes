@@ -1,0 +1,2 @@
+# The manifests are copied as microsoft/winget-pkgs#487410 stores them, with CRLF line ends.
+*.yaml -text
