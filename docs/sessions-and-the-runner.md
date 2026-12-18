@@ -1,7 +1,7 @@
 ---
 type: Documentation
 title: Sessions and the runner
-description: What a session and the runner are, how to start, watch and stop a session, why only one runs at a time, how a session outlives the command or AI agent session that started it, what happens when the runner dies or cannot be reached, and how to end a runner that does not answer.
+description: What a session and the runner are, how to start, watch and stop a session, why only one runs at a time apart from a parallel run's workers, how a session outlives the command or AI agent session that started it, what happens when the runner dies or cannot be reached, and how to end a runner that does not answer.
 status: draft
 ---
 
@@ -47,6 +47,12 @@ One session runs on the machine at a time: the machine has one Steam session and
 
 ```
 A session runs already: s-20261106-092156 of setup dedicated. Stop it with `shakedown session stop`, or run against it without --setup.
+```
+
+The one exception is a parallel run's workers ([Parallel runs](parallel-runs.md)): `run --parallel` starts several singleplayer sessions of one setup itself, each with its own id ending in its worker, as `s-20261218-212433-w2`, and stops them all at its end. While they run there is no session to start, stop or ask, and `session start` is refused naming the run:
+
+```
+Parallel run r-20261218-211031-1 runs its workers, so Shakedown cannot start a session now: each worker is a session of its own, and none can be asked while the run runs. Wait for the run to end, or stop it with `shakedown run stop`; the run's result file holds every worker's logs and script errors.
 ```
 
 ## The command or the AI agent session ends

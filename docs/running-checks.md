@@ -51,6 +51,8 @@ Session s-20261105-161208 of setup sp runs, not one of setup dedicated. Stop it 
 
 A run against a session you started leaves it `ready`, and what the last check left stays in the game until the next reset, so you can look at it. To run in every setup with one command, see [Every setup, repeats and slow steps](every-setup-and-repeats.md).
 
+**Over several games at once.** With no session running, `run --setup <a singleplayer setup> --parallel <n>` starts up to `n` games of that setup, 2 to 8, as many as the machine's memory holds, and hands each check execution to the next game that is free. It is one run with one result file, and it stops every game at its end. See [Parallel runs](parallel-runs.md).
+
 ## Choosing checks
 
 | Command | Runs |
@@ -97,6 +99,7 @@ invalid crate/US-079-long  (61.3 s, slow)
 - `slow` after the duration marks an execution that took more than half its `@timeout`; a `slow step:` line names each step longer than the project's `slow_step` ([Slow steps](every-setup-and-repeats.md#slow-steps-and-slow-checks)).
 - An indented line gives the reason of an outcome that is not `pass`: its kind and its message ([Outcomes and a broken session](outcomes-and-broken-sessions.md)).
 - `handed over to <machine>` marks a check that handed the session to a person ([Handing over to a person](handing-over.md)).
+- In a parallel run, the worker that ran the execution follows the duration, as `(6.7 s, w2)` ([Parallel runs](parallel-runs.md)).
 
 The wording of these lines is for a person and may change; scripts read `--json` instead, which prints the whole result of the run as one JSON document (the MCP tool `run_result`), and sends the lines to stderr.
 
@@ -125,6 +128,8 @@ Each run writes a folder in the project:
   dumps\<machine>\<file>    the crash dumps a machine lost during the run left
 ```
 
+A parallel run keeps each worker's logs apart, as `logs\w2\p1.log` and `dumps\w2\p1\<file>`.
+
 The run id has the form `r-<date>-<time>-<n>`, as `r-20261105-161317-1`. [Results and the result file](results.md) explains every field. A session's own folder, `.shakedown\sessions\<session id>\`, holds the generated mission, a dedicated session's `server.cfg`, each machine's profile folder `machines\<machine>-<start>` with its RPT, `audit.jsonl` and, once the session ends, `session.json`. Git ignores everything in `.shakedown\`.
 
 ## While a run goes on
@@ -133,3 +138,4 @@ The run id has the form `r-<date>-<time>-<n>`, as `r-20261105-161317-1`. [Result
 - `shakedown inspect`, `logs`, `errors` and `exec` work during a run ([Asking a running game](asking-a-running-game.md)).
 - `shakedown reload` and `shakedown reset` are refused until the run ends ([Reloading changed mod files](reloading.md#running-a-reload)).
 - Ctrl+C in the console of `run`, or `shakedown run stop` from another, stops it ([Stopping a run by hand](unattended-runs.md#stopping-a-run-by-hand)).
+- While a parallel run runs, `status` lists its workers, and the commands that name a machine are refused until it ends ([Parallel runs](parallel-runs.md#while-it-runs)).

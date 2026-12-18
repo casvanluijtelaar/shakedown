@@ -23,11 +23,11 @@ Without `--json`, output is short lines of text for a person. Its wording may ch
 
 | Command | Does | MCP tool |
 |---|---|---|
-| `shakedown status` | The runner, the session and its machines with each machine's health, the active run and, with `--json`, the last reload. Shows a failed start until the next `session start` or `session stop`. Works with no runner, and with one that does not answer. | `status` |
+| `shakedown status` | The runner, the session and its machines with each machine's health, the active run and, with `--json`, the last reload. While a parallel run runs, each worker with its session, its state, the check it runs and its `p1`, in place of the session. Shows a failed start until the next `session start` or `session stop`. Works with no runner, and with one that does not answer. | `status` |
 | `shakedown session start --setup <name>` | Checks the environment, starts a session and returns when it is `ready` or `failed` ([Starting a session, and when it fails](starting-and-failed-starts.md)). | `session_start` |
 | `shakedown session stop` | Stops the session and returns when nothing of it runs. During a run, stops the run first. Clears a failed start that `status` still shows, and exits 0. | `session_stop` |
 | `shakedown list [<id>...] [--tag <tag>]...` | Lists checks from the files, with no runner, each selected check once. A check with a header mistake is listed with it. | `list_checks` |
-| `shakedown run [<id>...] [--tag <tag>]... [--setup <name> \| --each-setup] [--repeat <n>]` | Runs the selection and returns when the run ends, printing one line per check execution ([Running checks](running-checks.md)). With `--setup` and no session, starts one and stops it after, unless a check handed it over. `--each-setup`, with no session, runs in each setup a selected check names. `--repeat` runs each check `n` times. | `run_start`, `run_status`, `run_result` |
+| `shakedown run [<id>...] [--tag <tag>]... [--setup <name> \| --each-setup] [--repeat <n>] [--parallel <n>]` | Runs the selection and returns when the run ends, printing one line per check execution ([Running checks](running-checks.md)). With `--setup` and no session, starts one and stops it after, unless a check handed it over. `--each-setup`, with no session, runs in each setup a selected check names. `--repeat` runs each check `n` times. `--parallel`, with `--setup` naming a singleplayer setup and no session, runs over up to `n` games at once ([Parallel runs](parallel-runs.md)). | `run_start`, `run_status`, `run_result` |
 | `shakedown run stop` | Stops the active run and returns once its result file is written ([Running a suite unattended](unattended-runs.md)). | `run_stop` |
 | `shakedown reset` | Resets the session in place ([Resetting by hand](scenes-resets-and-cleanups.md#resetting-by-hand)). | `reset` |
 | `shakedown reload [<file>...]` | Reloads changed files at the level they need; on a broken session, restarts the game ([Reloading changed mod files](reloading.md)). | `reload` |
@@ -43,7 +43,7 @@ Without `--json`, output is short lines of text for a person. Its wording may ch
 
 `shakedown runner` runs the runner itself. The other commands start it; it is not for direct use.
 
-[Asking a running game](asking-a-running-game.md) shows `exec`, `wait`, `expect`, `inspect`, `logs` and `errors` at work.
+[Asking a running game](asking-a-running-game.md) shows `exec`, `wait`, `expect`, `inspect`, `logs` and `errors` at work. While a parallel run runs, they are refused, exit 4, naming the run, and so are `session start`, `session stop`, `reset`, `reload` and a second `run` ([Parallel runs](parallel-runs.md#while-it-runs)).
 
 ## Option defaults and limits
 
@@ -51,6 +51,7 @@ Without `--json`, output is short lines of text for a person. Its wording may ch
 |---|---|---|
 | `run --repeat` | 1 | 1 to 100 |
 | `run --setup`, `run --each-setup` | - | not both |
+| `run --parallel` | one game | 2 to 8; needs `--setup` naming a singleplayer setup; not with `--each-setup` |
 | `exec --ceiling` | 10 | above 0, at most 600 |
 | `wait --ceiling`, `expect --ceiling` | 10 | above 0 |
 | `inspect --radius` | 50 | metres |
@@ -64,7 +65,7 @@ The command line has no 60 s limit per call; `run`, `session start`, `reload` an
 
 ## Stopping a run from the console
 
-A run started by `shakedown run` is stopped when the command receives a Ctrl+C or a Ctrl+Break console event, as `run stop` does, from the moment the command starts, also while the session it starts is starting. The command then prints the run's lines and summary, stops a session it started, and exits by the outcomes. A further Ctrl+C or Ctrl+Break is taken as the same stop. A program that drives the command line sends Ctrl+Break to the command's process group.
+A run started by `shakedown run` is stopped when the command receives a Ctrl+C or a Ctrl+Break console event, as `run stop` does, from the moment the command starts, also while the session it starts is starting. The command then prints the run's lines and summary, stops a session it started, and exits by the outcomes. A parallel run stops every one of its games the same way. A further Ctrl+C or Ctrl+Break is taken as the same stop. A program that drives the command line sends Ctrl+Break to the command's process group.
 
 `run` with the one word `stop` and no other option is always `run stop`, never a check named `stop`; such a check runs with `--tag` or beside another id.
 
@@ -74,9 +75,9 @@ A run started by `shakedown run` is stopped when the command receives a Ctrl+C o
 |---|---|
 | `0` | Done. For `run`: every executed check passed. `run --each-setup` exits with the highest code of its setups' runs. |
 | `1` | `run`: at least one check `fail` (a `flaky` repeat summary included). |
-| `2` | `run`: no check `fail`, and at least one `invalid`, the run was stopped, or a check was not run because its session failed to start or broke. |
+| `2` | `run`: no check `fail`, and at least one `invalid`, the run was stopped, or a check was not run because its session failed to start or broke, in a parallel run because every worker failed or broke. |
 | `3` | The request is wrong: an unknown command, option, check, machine or setup, a malformed project file, SQF that does not compile. The message says what to fix. |
-| `4` | The request is right but cannot be done now: no session, a session already running, a precondition of the start failed, a session start that ended `failed`, a reload that ended `failed`, a reset that failed, the session is broken or busy with a run, a reload or a reset, `run stop` with no run active, the runner refused, the runner does not answer or runs another version. The message says what to do. |
+| `4` | The request is right but cannot be done now: no session, a session already running, a parallel run's workers running, a precondition of the start failed, a session start that ended `failed`, a reload that ended `failed`, a reset that failed, the session is broken or busy with a run, a reload or a reset, `run stop` with no run active, the runner refused, the runner does not answer or runs another version. The message says what to do. |
 | `5` | The framework itself failed. The message gives the path of `runner.log`. |
 
 `exec`, `wait` and `expect` exit 0 when they got an answer, whatever the answer: `wait` that ended at its ceiling and `expect` that did not hold report it in their output, with exit code 0. `status` exits 0 also when the runner does not answer.

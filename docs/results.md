@@ -83,15 +83,16 @@ A run of one check on a dedicated session, which failed:
 | `schema` | Always `"shakedown/result/1"`. A change that breaks a reader raises the number. |
 | `framework_version` | The version of the `shakedown` binary that wrote the file. |
 | `run` | The run's `id`; its end `state`, `finished` or `stopped` with `stopped_reason` (`by-hand`, `run-ceiling` or `session-stopped`, else `null`); its wall-clock `started_at`, `ended_at` and `duration_s`; the `selection` it was given, `ids` as given, a repeated id each time, and `tags`; its `repeat` count, 1 when not repeated; and `slow_step_s`, the project's `slow_step` it flagged steps against. A run of `--each-setup` whose session did not start has state `finished`, its start and end both the moment it was given up. |
-| `session.id` | The session's id; `null` when the run's session start was refused before a session existed. |
+| `session.id` | The session's id; `null` when the run's session start was refused before a session existed, and in a parallel run, whose sessions are its workers'. |
 | `session.setup` | The setup the session ran: its `name`, `mode`, `clients` and `headless` counts, `world` and `mods`. |
-| `session.machines` | Every machine start that took part in the run (below). Empty when the run's session did not start. |
+| `session.machines` | Every machine start that took part in the run (below). Empty when the run's session did not start, and in a parallel run, which lists them under each worker. |
 | `summary` | The count of check executions per outcome, and of checks not run. `total` is `pass + fail + invalid + not_run`. |
 | `checks` | One entry per check execution, in run order (below): a check given twice in the selection has two entries. |
 | `not_run` | Selected checks that were not executed (below). |
 | `repeats` | Only when `run.repeat` is above 1: one entry per selected check, in the order first selected, with its summary `outcome` (`pass`, `fail`, `flaky`, `invalid` or `not-run`) and `counts` of its executions per outcome and of its executions not run ([Repeating a check](every-setup-and-repeats.md#repeating-a-check)). |
 | `reloads` | Every reload done in the session between the run's start and end, each as `shakedown reload --json` gives it ([Reloading changed mod files](reloading.md)). |
-| `logs` | Each machine's log excerpt for the whole run, by machine. |
+| `logs` | Each machine's log excerpt for the whole run, by machine; empty in a parallel run. |
+| `parallel` | Only in a parallel run (below). |
 
 ## Machines
 
@@ -120,12 +121,44 @@ Each entry of `session.machines` is one start of a machine: `name`, `kind` (`ser
 | `evidence.observed` | The last value read on each machine by the wait or assertion that failed; `null` when none. |
 | `evidence.attached` | The values the check attached with `skd_fnc_evidence`, as `{"label", "value"}`, kept for every outcome. |
 | `evidence.logs` | The path of each machine's log lines for this check, `checks/<n>/<machine>.log`, kept for every outcome. |
+| `worker` | Only in a parallel run: the worker that ran this execution, `w1` to `w8`. Its reason's message starts with `On worker <wN>:`. |
 
 ### Steps
 
 Each step has its `path` (the titles from the outermost step in), the `machine` it ran on, its `state` (`passed`, `failed`, or `running` for a step still running when the check ended, which then has no `end`), its `start` and `end` on every clock, its `duration_s`, its `error` (`null` for a step that passed) and `slow`, `true` when its duration is above `run.slow_step_s`.
 
 The clocks of a step, an error and an event are `utc`, the machine's wall clock; `tick`, its `diag_tickTime`; `time`, its mission time; and `frame`, its frame number. Two clocks of different machines line up by `utc`.
+
+### A parallel run
+
+A run with `--parallel` ([Parallel runs](parallel-runs.md)) adds `parallel` at the top level:
+
+```json
+"parallel": {
+  "asked": 4,
+  "started": 3,
+  "memory": {"free_gb": 8.05, "game_gb": 1.84, "per_game_gb": 2.31, "reserve_gb": 2.0, "fits": 2},
+  "workers": [
+    {"name": "w1", "session_id": "s-20261218-212406-w1", "state": "finished", "reason": null, "executions": 9,
+     "machines": [ ... ], "logs": {"p1": "logs/w1/p1.log"}},
+    {"name": "w2", "session_id": "s-20261218-212433-w2", "state": "broken", "reason": "p1's process 2736 exited unasked with exit code 1 (0x00000001)", "executions": 3,
+     "machines": [ ... ], "logs": {"p1": "logs/w2/p1.log"}},
+    {"name": "w3", "session_id": "s-20261218-212433-w3", "state": "finished", "reason": null, "executions": 8,
+     "machines": [ ... ], "logs": {"p1": "logs/w3/p1.log"}},
+    {"name": "w4", "session_id": null, "state": "not-started", "reason": "the machine's free memory holds no more: 8.05 GB free once w1 was ready, 2.31 GB counted for each further game, 2 GB left free",
+     "executions": 0, "machines": [], "logs": {}}
+  ]
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `asked` | The workers `--parallel` asked for. |
+| `started` | The workers whose session became `ready`. |
+| `memory` | What the run read once `w1` was ready: the machine's free physical memory, the working set of `w1`'s game, that plus a quarter, which each further game is counted at, the 2 GB left free, and how many more games fit, in GB of 2^30 bytes. `null` when `w1` never became ready. |
+| `workers` | Every worker asked for: its session id, `null` for one not started; its `state` at the run's end, `finished`, `failed` (its start failed), `broken` (its session broke during the run) or `not-started`; its `reason`, why it failed, broke or was not started; how many executions it ran; its `machines`, as `session.machines` lists them; and its `logs`, `logs/<worker>/<machine>.log`. |
+
+In a parallel run `checks` holds the executions in the order they were handed out, and `n` of `checks/<n>/` counts them in that order. A lost machine's crash dumps go to `dumps/<worker>/<machine>/`.
 
 ### Checks not run
 
@@ -135,8 +168,8 @@ Each entry of `not_run` is one execution the run would have made: `check_id`, th
 |---|---|
 | `setup` | The check's `@setups` excludes the session's setup. |
 | `run-stopped` | The run stopped first. |
-| `session-failed` | The session of a `--each-setup` setup was refused or failed to start; `message` holds the start's reason. |
-| `session-broken` | The session broke before a repeat started, in a run with `--repeat` above 1. |
+| `session-failed` | The session of a `--each-setup` setup was refused or failed to start, or in a parallel run every worker's start failed; `message` holds the start's reason. |
+| `session-broken` | The session broke before a repeat started, in a run with `--repeat` above 1, or in a parallel run no worker was left and one of them broke; `message` holds why the last one broke. |
 | `handed-over` | An earlier check of the run handed the session over to a person. |
 
 ## Values from the game
