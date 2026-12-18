@@ -3,8 +3,8 @@ type: Deferred
 title: "A winget update from release.yml may drop ArchiveBinariesDependOnPath"
 description: "The first winget manifest got ArchiveBinariesDependOnPath: true by hand, since komac new does not ask for it, and nothing has shown that the komac update release.yml runs for each later version carries it over from the previous manifest; without it winget links only shakedown.exe onto PATH and the binary does not find @shakedown."
 id: DEF-36
-state: open
-milestone: null
+state: planned
+milestone: M21
 status: draft
 ---
 
@@ -32,7 +32,7 @@ If `komac update` drops the key, the next version's manifest makes winget link `
 
 ## Recommendation
 
-Option 1 at the next release, before its tag is pushed. If the key survives, nothing more is needed; if it does not, option 2.
+Option 2, in M21: the release is made by a workflow run with no step by hand (`DST-06`), so there is no moment for option 1, and Komac 2.17.2 already writes the manifests with `--dry-run --output` and submits them with `komac submit`, so the check costs one step (`DST-07`, research `40-release-please.md`).
 
 ## Acceptance criteria
 
