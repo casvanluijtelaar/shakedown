@@ -18,7 +18,7 @@ The project is MVP first (`CLAUDE.md`, "How this project runs"). The loop serves
 4. **Verify.** Start a fresh test developer to verify every new `addressed` entry and add `verified` entries. A finding that does not hold becomes a new finding that links to the old one.
 5. Repeat 3 and 4 until every finding is verified and every story in the milestone has a passing check.
 6. **The owner looks.** When the milestone's exit criteria include something only a person can judge in the game, hand it to the owner: the command that sets up the situation and what to look for. A framework developer round records what the owner saw.
-7. **Close.** A small framework developer round runs the milestone's repeated-demo test if its exit criteria have one, sets the milestone's `state` to `complete`, writes `docs/milestones/mNN.md`, tags the release if the milestone has a `version`, and names the next milestone. Report that `main` is ready to push.
+7. **Close.** A small framework developer round runs the milestone's repeated-demo test if its exit criteria have one, sets the milestone's `state` to `complete`, writes `docs/milestones/mNN.md`, gives its closing commit the footer `Release-As: <version>` if the milestone has a `version`, so the release pull request names it, and tags nothing: the owner releases by merging that pull request (`DST-06`), and names the next milestone. Report that `main` is ready to push.
 
 A phase closes when the full acceptance suite is green on a local Windows machine and the GitHub Actions gates are green on `main`. There is no CI run of the game.
 
@@ -66,7 +66,7 @@ A lift holds until the owner takes it back, also in a resumed session. Record it
 > - Run `git worktree list` first. Do not touch another session's worktree or processes.
 > - Use `[scratch folder]/[worktree name]/` for temporary files. Nothing else in the scratch folder is yours.
 > - Never use `git stash`. Never use memory. Publish nothing outside this machine.
-> - Commit when you are done. This overrides the rule of waiting to be asked. Work in `git worktree add .worktrees/[role]-[topic] -b [role]/[topic]`, inside the repository. When done, rebase on main, fast-forward merge into main, remove the worktree and delete the branch. If the main checkout has uncommitted changes, do not merge, and say so. Do not push.
+> - Commit when you are done, each message in Conventional Commits form with the ID it serves, as CLAUDE.md says (`NFR-MT-04`). This overrides the rule of waiting to be asked. Work in `git worktree add .worktrees/[role]-[topic] -b [role]/[topic]`, inside the repository. When done, rebase on main, fast-forward merge into main, remove the worktree and delete the branch. If the main checkout has uncommitted changes, do not merge, and say so. Do not push.
 >
 > End with a short numbered report: each item done or not, the tests and checks you ran and their results, the decisions you made and where you recorded them, what you left out, the commit hashes, that the worktree is removed, the game processes you stopped, and that no background shell is running.
 
@@ -121,3 +121,23 @@ Look for a worktree left behind, game or server processes from an interrupted ru
 - When the owner writes findings by hand, a framework developer round copies them word for word into the milestone's findings folder.
 
 ## State at the end of the last session
+
+2026-12-08:
+
+- Every milestone, M0 to M19, is `complete`. Every finding is verified; m19-1 to m19-10 were answered and verified this session. `main` is at b5ecef0, 7 commits ahead of origin and not pushed.
+- SPK-24 failed and is recorded (4eaf4d9): DEF-38 is closed and H9 stays. Its probe code was discarded with the owner's approval.
+- GitHub issue 1 (the dedicated server's `a3_characters_f` start-up warning) is the engine's own line (research 39). The owner chose not to document it: DEF-39 is closed (8539b6f), and the issue was answered and closed as not planned.
+- Seen once and not raised: the first singleplayer start of a day crashed before writing a log line, and the `in` example in `docs/waits-and-assertions.md` ("p1 stands") failed once on a dedicated client that stood with its weapon lowered. Raise either if it shows again.
+- The runner exits by itself about 60 s after the last `session stop`. A round that replaces `shakedown.exe` sooner finds it still running; that is not a defect.
+- Subagents twice listed processes with `tasklist` after a PowerShell `Get-Process` was refused, once when told not to. Tell the owner when it happens again.
+
+2026-12-18:
+
+- M20 is `complete` at version 0.2.2, with no finding: its test round passed 14 of 14 and 30 earlier checks, and the owner ran the demo. The owner pushed `main` (879aa03) and released `v0.2.2` on 54938c9 by hand on 2026-12-18.
+- microsoft/winget-pkgs#487410 is still the open first submission, moved by hand to 0.2.1; `release.yml` submits nothing to winget until it merges. The owner moves it to each new version by hand; at 03:23 PST on 2026-12-18 it still held 0.2.1.
+- `DEF-40` (refusals naming `contract/cli.md`, which a release lacks) was deferred with the owner's agreement. The plan has no milestone after M20; M21 (`FLT-01`) is still to be planned.
+- The `shakedown` on PATH is the installed release, not the build under test: a demo of an unreleased milestone runs `target\shakedown\shakedown.exe`.
+- A session that ended mid-round left the tester's work in its worktree; resuming the same tester by message finished it without loss.
+- The owner asked on 2026-12-18 for a milestone that spikes release-please and automates the whole release from it: every push to `main` updates the release PR, and merging it creates and publishes everything. Every repository document is to ask for Conventional Commits. This milestone goes ahead of `FLT-01`.
+- The owner settled `Q-REL-01` on 2026-12-18: release-please runs with `GITHUB_TOKEN`, "fine for now". The M21 fix round writes it into the spec.
+- M21 is `complete` at 0.2.3, released by the owner's merge of #3; winget#487410 names 0.2.3. The owner closed criteria 1 to 4 and the demo on 2026-12-18 without `US-105` and `US-107` brought about on GitHub (report m21, "Next"). No milestone is planned after M21; `FLT-01` is next to plan.
