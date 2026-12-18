@@ -423,9 +423,21 @@ mod imp {
                 let _ = TerminateProcess(self.handle.0, 1);
             }
         }
+
+        /// The wall-clock time the process ended, once it has (`DM-06`).
+        pub fn exited_at(&self) -> Option<String> {
+            self.wait(Duration::ZERO)?;
+            process_time(self.handle.0, 1)
+        }
     }
 
     fn process_start(process: HANDLE) -> Option<String> {
+        process_time(process, 0)
+    }
+
+    /// The process's creation time (`which` 0) or exit time (1), in the form of
+    /// [`Child::started_at`].
+    fn process_time(process: HANDLE, which: usize) -> Option<String> {
         let (mut created, mut exited, mut kernel, mut user) = (
             FILETIME::default(),
             FILETIME::default(),
@@ -433,7 +445,8 @@ mod imp {
             FILETIME::default(),
         );
         unsafe { GetProcessTimes(process, &mut created, &mut exited, &mut kernel, &mut user).ok()? };
-        let ticks = ((created.dwHighDateTime as u64) << 32) | created.dwLowDateTime as u64;
+        let time = if which == 0 { created } else { exited };
+        let ticks = ((time.dwHighDateTime as u64) << 32) | time.dwLowDateTime as u64;
         // FILETIME counts 100 ns from 1601-01-01; the Unix epoch is 11644473600 s later.
         let unix_ms = (ticks / 10_000) as i64 - 11_644_473_600_000;
         Some(shakedown_protocol::time::format_unix_millis(unix_ms))
@@ -557,6 +570,32 @@ mod imp {
         let mut free = 0u64;
         unsafe { GetDiskFreeSpaceExW(PCWSTR(wide.as_ptr()), Some(&mut free), None, None) }.ok()?;
         Some(free)
+    }
+
+    /// The machine's free physical memory in bytes, what Windows reports available (`ENV-02`).
+    pub fn free_memory() -> Option<u64> {
+        use windows::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
+        let mut status = MEMORYSTATUSEX {
+            dwLength: std::mem::size_of::<MEMORYSTATUSEX>() as u32,
+            ..Default::default()
+        };
+        unsafe { GlobalMemoryStatusEx(&mut status) }.ok()?;
+        Some(status.ullAvailPhys)
+    }
+
+    /// The working set of the running process `pid` in bytes (`ENV-02`).
+    pub fn working_set(pid: u32) -> Option<u64> {
+        use windows::Win32::System::ProcessStatus::{GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS};
+        use windows::Win32::System::Threading::{OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION};
+        unsafe {
+            let process = Handle(OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid).ok()?);
+            let mut counters = PROCESS_MEMORY_COUNTERS {
+                cb: std::mem::size_of::<PROCESS_MEMORY_COUNTERS>() as u32,
+                ..Default::default()
+            };
+            GetProcessMemoryInfo(process.0, &mut counters, counters.cb).ok()?;
+            Some(counters.WorkingSetSize as u64)
+        }
     }
 
     /// Whether Steam has an account logged in: the value `ActiveUser` under
@@ -1065,6 +1104,9 @@ mod imp {
             Some(0)
         }
         pub fn terminate(&self) {}
+        pub fn exited_at(&self) -> Option<String> {
+            None
+        }
     }
 
     /// Writes `bytes` to `path` as a file only the current user can read (`SEC-02`).
@@ -1090,6 +1132,14 @@ mod imp {
     }
 
     pub fn steam_active_user() -> Option<bool> {
+        None
+    }
+
+    pub fn free_memory() -> Option<u64> {
+        None
+    }
+
+    pub fn working_set(_pid: u32) -> Option<u64> {
         None
     }
 

@@ -39,6 +39,13 @@ pub struct Rebuild {
     pub commands: Vec<(String, String)>,
 }
 
+/// What a parallel run starts: up to `workers` sessions of `spec` (`RUN-08`, `ENV-02`).
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct ParallelSpec {
+    pub workers: u32,
+    pub spec: SetupSpec,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "request", rename_all = "snake_case")]
 pub enum Request {
@@ -91,6 +98,10 @@ pub enum Request {
         /// The project's `slow_step` (`TIM-01`).
         #[serde(default = "ten")]
         slow_step: f64,
+        /// A parallel run: the workers asked for and the singleplayer setup they start
+        /// (`RUN-08`); the run starts and stops its own sessions.
+        #[serde(default)]
+        parallel: Option<ParallelSpec>,
     },
     /// The result file of a run of `run --each-setup` whose session start was refused or failed:
     /// every check not run, `session-failed`, with the start's reason (`RUN-07`).

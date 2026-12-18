@@ -45,6 +45,9 @@ enum Command {
         /// Runs each selected check this many times in a row, 1 to 100 (OUT-02).
         #[arg(long, default_value_t = 1, value_parser = clap::value_parser!(u32).range(1..=100))]
         repeat: u32,
+        /// With --setup naming a singleplayer setup and no session running, runs the selection over up to this many games at once, 2 to 8, as many as the machine's memory holds (RUN-08, ENV-02).
+        #[arg(long)]
+        parallel: Option<u32>,
     },
     /// Starts or stops the session.
     Session {
@@ -300,7 +303,13 @@ fn dispatch(cli: &Cli) -> Result<u8, CliError> {
             setup,
             each_setup: false,
             repeat: 1,
+            parallel: None,
         } if ids == &["stop"] && tags.is_empty() && setup.is_none() => run_stop(cli, &out),
+        Command::Run {
+            each_setup: true,
+            parallel: Some(n),
+            ..
+        } => Err(crate::runner::parallel::check_options(*n, None, true).unwrap_err()),
         Command::Run {
             ids,
             tags,
@@ -313,8 +322,9 @@ fn dispatch(cli: &Cli) -> Result<u8, CliError> {
             tags,
             setup,
             repeat,
+            parallel,
             ..
-        } => run(cli, &out, ids, tags, setup.as_deref(), *repeat),
+        } => run(cli, &out, ids, tags, setup.as_deref(), *repeat, *parallel),
         Command::Status => {
             let status = ops::status()?;
             if cli.json {
@@ -531,11 +541,15 @@ fn run(
     tags: &[String],
     setup: Option<&str>,
     repeat: u32,
+    parallel: Option<u32>,
 ) -> Result<u8, CliError> {
     let project = ops::project(cli.project.as_deref())?;
     let all = checks::discover(&project.tests, &project.lib)?;
     let selected = checks::select(&all, ids, tags)?;
     let spec = setup.map(|s| ops::spec(&project, s)).transpose()?;
+    if let Some(n) = parallel {
+        crate::runner::parallel::check_options(n, spec.as_ref(), false)?;
+    }
     let mut conn = client::connect()?;
     // The run's id is handed out before any session start, so Ctrl+C or Ctrl+Break stops the run
     // from the moment the command starts (RUN-05).
@@ -546,7 +560,19 @@ fn run(
     stop_on_console_event(&run_id);
     let running = ops::session_of(conn.request(&Request::SessionInfo, |_| {})?);
     let mut started_here = false;
+    let parallel = match (parallel, &spec) {
+        (Some(workers), Some(spec)) => {
+            ops::refuse_session_for_parallel(&running)?;
+            Some(crate::wire::ParallelSpec {
+                workers,
+                spec: spec.clone(),
+            })
+        }
+        _ => None,
+    };
     match (&spec, running.is_null()) {
+        // A parallel run starts and stops its own workers (RUN-08).
+        _ if parallel.is_some() => {}
         (Some(spec), true) => {
             let started = ops::session_of(conn.request(
                 &Request::SessionStart {
@@ -580,6 +606,7 @@ fn run(
         run_id: Some(run_id),
         repeat,
         slow_step: project.slow_step,
+        parallel,
     };
     let result = conn.request(&request, |e| out.progress(e));
     // A run that started its own session stops it, whatever the outcomes (RUN-04), unless a check
@@ -913,6 +940,43 @@ fn health_line(health: &Value) -> Option<String> {
     Some(line)
 }
 
+/// One machine of `status`, with its health line (`INS-04`, `HLT-01`).
+fn print_machine(m: &Value) {
+    println!(
+        "  {:<7} {:<9} {:<10} start {} process {} profile {}",
+        m["name"].as_str().unwrap_or("?"),
+        m["kind"].as_str().unwrap_or("?"),
+        m["state"].as_str().unwrap_or("?"),
+        m["start"],
+        m["pid"],
+        m["profile"].as_str().unwrap_or("?")
+    );
+    if let Some(line) = health_line(&m["health"]) {
+        println!("          {line}");
+    }
+}
+
+/// The workers of a parallel run in `status`, each with its session, the check it runs and its
+/// `p1` (`RUN-08`).
+fn print_workers(workers: &[Value]) {
+    println!("session: none; a parallel run's workers run");
+    for w in workers {
+        println!(
+            "worker {}: session {}, {}{}",
+            w["name"].as_str().unwrap_or("?"),
+            w["session_id"].as_str().unwrap_or("none"),
+            w["state"].as_str().unwrap_or("?"),
+            w["check_id"]
+                .as_str()
+                .map(|c| format!(", running {c}"))
+                .unwrap_or_default()
+        );
+        if w["p1"].is_object() {
+            print_machine(&w["p1"]);
+        }
+    }
+}
+
 fn print_status(status: &Value) {
     println!(
         "runner: {}{}",
@@ -923,31 +987,23 @@ fn print_status(status: &Value) {
             .unwrap_or_default()
     );
     let session = &status["session"];
-    if session.is_null() {
+    if let Some(workers) = status["workers"].as_array() {
+        print_workers(workers);
+    } else if session.is_null() {
         println!("session: none");
         return;
-    }
-    println!(
-        "session: {} of setup {}, {}",
-        session["id"].as_str().unwrap_or("?"),
-        session["setup"].as_str().unwrap_or("?"),
-        session["state"].as_str().unwrap_or("?")
-    );
-    if let Some(reason) = session["reason"]["message"].as_str() {
-        println!("  reason: {reason}");
-    }
-    for m in session["machines"].as_array().into_iter().flatten() {
+    } else {
         println!(
-            "  {:<7} {:<9} {:<10} start {} process {} profile {}",
-            m["name"].as_str().unwrap_or("?"),
-            m["kind"].as_str().unwrap_or("?"),
-            m["state"].as_str().unwrap_or("?"),
-            m["start"],
-            m["pid"],
-            m["profile"].as_str().unwrap_or("?")
+            "session: {} of setup {}, {}",
+            session["id"].as_str().unwrap_or("?"),
+            session["setup"].as_str().unwrap_or("?"),
+            session["state"].as_str().unwrap_or("?")
         );
-        if let Some(line) = health_line(&m["health"]) {
-            println!("          {line}");
+        if let Some(reason) = session["reason"]["message"].as_str() {
+            println!("  reason: {reason}");
+        }
+        for m in session["machines"].as_array().into_iter().flatten() {
+            print_machine(m);
         }
     }
     if let Some(run) = status["run"].as_object() {

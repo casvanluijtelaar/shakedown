@@ -22,6 +22,42 @@ pub struct ResultFile {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub repeats: Option<Vec<RepeatSummary>>,
     pub logs: BTreeMap<String, String>,
+    /// Only in a parallel run: the workers asked for and started, the memory `ENV-02` read, and
+    /// each worker (`RUN-08`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub parallel: Option<Parallel>,
+}
+
+/// The `parallel` of a parallel run's result file (`RUN-08`, `ENV-02`).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Parallel {
+    pub asked: u32,
+    pub started: u32,
+    pub memory: Option<Memory>,
+    pub workers: Vec<Worker>,
+}
+
+/// What `ENV-02` read once `w1` was ready, in GB of 2^30 bytes, and how many more games fit.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct Memory {
+    pub free_gb: f64,
+    pub game_gb: f64,
+    pub per_game_gb: f64,
+    pub reserve_gb: f64,
+    pub fits: u32,
+}
+
+/// One worker of a parallel run at the run's end.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Worker {
+    pub name: String,
+    pub session_id: Option<String>,
+    /// `finished`, `failed`, `broken` or `not-started`.
+    pub state: String,
+    pub reason: Option<String>,
+    pub executions: u32,
+    pub machines: Vec<Machine>,
+    pub logs: BTreeMap<String, String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -183,6 +219,9 @@ pub struct CheckExecution {
     /// (`MAN-01`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub handed_over: Option<HandedOver>,
+    /// Only in a parallel run: the worker that ran it (`RUN-08`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub worker: Option<String>,
 }
 
 /// A hand over to a manual tester (`MAN-01`): the game client whose window to use and the things

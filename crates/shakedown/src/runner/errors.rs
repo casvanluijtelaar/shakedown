@@ -268,6 +268,7 @@ mod tests {
             errors: vec![],
             events: vec![],
             handed_over: None,
+            worker: None,
             evidence: Evidence::default(),
         }
     }

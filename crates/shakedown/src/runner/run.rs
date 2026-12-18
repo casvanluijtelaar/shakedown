@@ -37,7 +37,7 @@ pub const RUN_CEILING: &str = "run-ceiling";
 pub const SESSION_STOPPED: &str = "session-stopped";
 
 /// What the run's own margin adds to the sum of its checks' timeouts (`RUN-06`).
-const CEILING_MARGIN: Duration = Duration::from_secs(60);
+pub(super) const CEILING_MARGIN: Duration = Duration::from_secs(60);
 /// How long a stop waits for the run to write its result file before it answers; under the 60 s
 /// of a tool call (`AGT-03`).
 const STOP_WAIT: Duration = Duration::from_secs(50);
@@ -171,7 +171,7 @@ fn run_ceiling(checks: &[CheckRef], declared: &[String], setup: &str) -> Duratio
 }
 
 /// The reason of the check a stop ended before it reached a verdict (`DM-05`).
-fn run_stopped(reason: &str, ceiling: Duration) -> Reason {
+pub(super) fn run_stopped(reason: &str, ceiling: Duration) -> Reason {
     let message = match reason {
         RUN_CEILING => format!(
             "The run reached its runner ceiling of {} s, the sum of its checks' timeouts plus 60 s, before this check reached a verdict. Raise the @timeout of a check that needs longer, or find what runs long, such as a cleanup.",
@@ -256,7 +256,7 @@ pub async fn run(
 }
 
 /// The active run's progress as `status` shows it (`INS-02`).
-fn progress_value(run_id: &str, done: usize, total: usize, current: Option<&str>) -> Value {
+pub(super) fn progress_value(run_id: &str, done: usize, total: usize, current: Option<&str>) -> Value {
     json!({"id": run_id, "state": "running", "done": done, "total": total, "current_check": current})
 }
 
@@ -307,7 +307,7 @@ struct Plan<'a> {
 }
 
 /// The run folder `.shakedown/runs/<run id>` of the project, made.
-fn run_folder(project: &Path, run_id: &str) -> Result<PathBuf, CliError> {
+pub(super) fn run_folder(project: &Path, run_id: &str) -> Result<PathBuf, CliError> {
     let state_dir = paths::project_state_dir(project)
         .map_err(|e| CliError::framework(format!("Cannot create .shakedown in {}: {e}.", project.display())))?;
     let folder = state_dir.join("runs").join(run_id);
@@ -318,7 +318,12 @@ fn run_folder(project: &Path, run_id: &str) -> Result<PathBuf, CliError> {
 
 /// Writes the result file into `folder`, redacted so nothing in it names the Steam account
 /// (`LOG-02`), and hands it to the run's stop switch; the `run_result` shape of it.
-fn write_result(runner: &Runner, control: &Control, folder: &Path, result: &ResultFile) -> Result<Value, CliError> {
+pub(super) fn write_result(
+    runner: &Runner,
+    control: &Control,
+    folder: &Path,
+    result: &ResultFile,
+) -> Result<Value, CliError> {
     let file = folder.join("result.json");
     let mut value = serde_json::to_value(result).expect("the result serialises");
     runner.redactor().redact_value(&mut value);
@@ -397,6 +402,7 @@ pub fn unstarted(
         not_run,
         reloads: vec![],
         logs: BTreeMap::new(),
+        parallel: None,
     };
     runner.log(&format!(
         "run {run_id}: setup {} did not start, {message}",
@@ -569,6 +575,7 @@ async fn execute(
         not_run,
         reloads: vec![],
         logs: run_logs,
+        parallel: None,
     };
     let answer = write_result(runner, control, &folder, &result)?;
     runner.log(&format!(
@@ -589,7 +596,7 @@ pub fn run_result_of(result: &Value, file: &Path) -> Value {
         .flatten()
         .enumerate()
         .map(|(i, c)| {
-            json!({
+            let mut line = json!({
                 "check_id": c["check_id"],
                 "repeat": c["repeat"],
                 "setup": setup,
@@ -599,7 +606,11 @@ pub fn run_result_of(result: &Value, file: &Path) -> Value {
                 "slow": slow_of(c),
                 "failed_step": c["evidence"]["failed_step"],
                 "evidence_path": format!("result.json#/checks/{i}/evidence"),
-            })
+            });
+            if c["worker"].is_string() {
+                line["worker"] = c["worker"].clone();
+            }
+            line
         })
         .collect();
     let mut answer = json!({
@@ -611,6 +622,9 @@ pub fn run_result_of(result: &Value, file: &Path) -> Value {
         "handed_over": handed_over_of(result),
         "result_file": file,
     });
+    if result["parallel"].is_object() {
+        answer["parallel"] = result["parallel"].clone();
+    }
     if let Some(repeats) = result["repeats"].as_array() {
         let with_setup: Vec<Value> = repeats
             .iter()
@@ -653,7 +667,7 @@ fn slow_of(c: &Value) -> bool {
 }
 
 /// What became of one check execution of a run: it ran, or it was not run, with the reason.
-enum Executed {
+pub(super) enum Executed {
     Ran(Box<CheckExecution>),
     NotRun(&'static str),
 }
@@ -666,7 +680,7 @@ enum Executed {
 /// comes during the reset or the body ends the check `invalid` / `run-stopped` and stops its body
 /// in the game (`RUN-05`, `RUN-06`); its logs are cut out as for any other check.
 #[allow(clippy::too_many_arguments)]
-async fn execute_check(
+pub(super) async fn execute_check(
     runner: &Runner,
     session: &Arc<Session>,
     run_id: &str,
@@ -973,7 +987,7 @@ fn decide(execution: &mut CheckExecution, causes: Vec<Reason>) {
 
 /// Copies a lost machine's crash dumps into the run folder as `dumps/<machine>/<file>`, once,
 /// and returns their paths relative to it (`P-09` step 2, `RES-04`).
-fn copy_dumps(folder: &Path, machine: &str, dumps: &[PathBuf]) -> Vec<String> {
+pub(super) fn copy_dumps(folder: &Path, machine: &str, dumps: &[PathBuf]) -> Vec<String> {
     dumps
         .iter()
         .filter_map(|d| {
@@ -1008,7 +1022,7 @@ const MARKER_CEILING: Duration = Duration::from_secs(3);
 
 /// Has every machine write the marker of `key` and `edge` into its RPT (`LOG-04`), and, for a
 /// check execution, set or clear the context that stamps its script errors (`ERR-01`).
-async fn mark(session: &Arc<Session>, key: &str, edge: &str, check_id: &str) {
+pub(super) async fn mark(session: &Arc<Session>, key: &str, edge: &str, check_id: &str) {
     let mut handles = Vec::new();
     for machine in session.machine_names() {
         if session.is_lost(&machine) {
@@ -1027,7 +1041,7 @@ async fn mark(session: &Arc<Session>, key: &str, edge: &str, check_id: &str) {
 
 /// Cuts a machine's lines between the markers of `key` out of its RPT, once the end marker has
 /// reached the file, writes them redacted to `rel` in the run folder, and returns them with `rel`.
-async fn excerpt(
+pub(super) async fn excerpt(
     runner: &Runner,
     session: &Session,
     machine: &str,
@@ -1285,7 +1299,7 @@ pub async fn reset(runner: &Runner, session: &Arc<Session>) -> Result<f64, Strin
 }
 
 #[allow(clippy::too_many_arguments)]
-fn ended(
+pub(super) fn ended(
     check: &CheckRef,
     header: Option<&Header>,
     started: SystemTime,
@@ -1312,6 +1326,7 @@ fn ended(
         events: vec![],
         evidence,
         handed_over: None,
+        worker: None,
     }
 }
 
@@ -1414,13 +1429,13 @@ fn step(v: &Value) -> Option<Step> {
     })
 }
 
-fn round3(x: f64) -> f64 {
+pub(super) fn round3(x: f64) -> f64 {
     (x * 1000.0).round() / 1000.0
 }
 
 /// The Outcome line of `contract/mcp-tools.md`.
-fn outcome_line(e: &CheckExecution, setup: &str) -> Value {
-    json!({
+pub(super) fn outcome_line(e: &CheckExecution, setup: &str) -> Value {
+    let mut line = json!({
         "check_id": e.check_id,
         "repeat": e.repeat,
         "setup": setup,
@@ -1428,18 +1443,26 @@ fn outcome_line(e: &CheckExecution, setup: &str) -> Value {
         "reason": e.reason.as_ref().map(|r| json!({"kind": r.kind, "message": r.message})),
         "duration_s": e.duration_s,
         "slow": e.slow || e.steps.iter().any(|s| s.slow),
-    })
+    });
+    if let Some(w) = &e.worker {
+        line["worker"] = json!(w);
+    }
+    line
 }
 
 /// One line for a person, with the slow flag and each slow step (`TIM-01`).
-fn outcome_text(e: &CheckExecution) -> String {
+pub(super) fn outcome_text(e: &CheckExecution) -> String {
     let repeat = if e.repeat > 1 {
         format!(" #{}", e.repeat)
     } else {
         String::new()
     };
     let slow = if e.slow { ", slow" } else { "" };
-    let mut text = format!("{:<7} {}{repeat}  ({:.1} s{slow})", e.outcome, e.check_id, e.duration_s);
+    let worker = e.worker.as_ref().map(|w| format!(", {w}")).unwrap_or_default();
+    let mut text = format!(
+        "{:<7} {}{repeat}  ({:.1} s{slow}{worker})",
+        e.outcome, e.check_id, e.duration_s
+    );
     for s in e.steps.iter().filter(|s| s.slow) {
         text.push_str(&format!(
             "\n        slow step: {} ({:.1} s)",
@@ -1598,7 +1621,7 @@ pub fn logs(
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::*;
 
     /// `US-094` 1, `US-059` 1, `DM-05`: an unhealthy reason names the machine and the measure
@@ -1683,7 +1706,7 @@ mod tests {
         );
     }
 
-    fn validate(result: &ResultFile) {
+    pub(in crate::runner) fn validate(result: &ResultFile) {
         let schema: Value =
             serde_json::from_str(include_str!("../../../../engineering/spec/contract/result.schema.json")).unwrap();
         let validator = jsonschema::validator_for(&schema).unwrap();
@@ -1695,7 +1718,7 @@ mod tests {
         assert!(errors.is_empty(), "{errors:#?}");
     }
 
-    fn sample(outcome: &str) -> ResultFile {
+    pub(in crate::runner) fn sample(outcome: &str) -> ResultFile {
         let check = CheckRef {
             id: "smoke".into(),
             path: PathBuf::from("smoke.sqf"),
@@ -1760,6 +1783,7 @@ mod tests {
             reloads: vec![],
             repeats: None,
             logs: BTreeMap::new(),
+            parallel: None,
         }
     }
 

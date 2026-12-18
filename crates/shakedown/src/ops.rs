@@ -87,12 +87,12 @@ pub fn status() -> Result<Value, CliError> {
     match client::existing() {
         Ok(None) => Ok(json!({
             "runner": "not-running", "runner_pid": null, "version": shakedown_protocol::VERSION,
-            "session": null, "run": null, "last_reload": null,
+            "session": null, "run": null, "last_reload": null, "workers": null,
         })),
         Ok(Some(mut conn)) => value(&mut conn, &Request::Status, |_| {}),
         Err(_) => Ok(json!({
             "runner": "unreachable", "runner_pid": client::runner_pid(), "version": shakedown_protocol::VERSION,
-            "session": null, "run": null, "last_reload": null,
+            "session": null, "run": null, "last_reload": null, "workers": null,
         })),
     }
 }
@@ -225,6 +225,19 @@ pub fn setups_needed(project: &config::Project, selected: &[checks::CheckRef]) -
         .collect()
 }
 
+/// The refusal of a parallel run while a session runs (`RUN-08`): it starts its own workers.
+pub fn refuse_session_for_parallel(running: &Value) -> Result<(), CliError> {
+    if running.is_null() || running["state"] == "failed" {
+        return Ok(());
+    }
+    Err(CliError::not_now(format!(
+        "Session {} of setup {} runs, and a parallel run starts its own workers. Stop it with `shakedown session stop`, or run against it without --parallel.",
+        running["id"].as_str().unwrap_or("?"),
+        running["setup"].as_str().unwrap_or("?")
+    ))
+    .tag("session-exists"))
+}
+
 /// A run over every setup is refused while a session runs (`RUN-07`); a failed start that
 /// `status` still shows is no session.
 pub fn refuse_running_session(running: &Value) -> Result<(), CliError> {
@@ -307,6 +320,7 @@ pub fn run_each_setup(
         let mut result = match failed {
             None => {
                 let request = Request::Run {
+                    parallel: None,
                     project: project.root.clone(),
                     setups: project.setup_order.clone(),
                     checks: mine.clone(),

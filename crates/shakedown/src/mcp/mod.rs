@@ -175,6 +175,9 @@ struct Selection {
     /// Runs each selected check this many times in a row (`OUT-02`).
     #[serde(default)]
     repeat: Option<i64>,
+    /// Runs the selection over up to this many games at once (`RUN-08`).
+    #[serde(default)]
+    parallel: Option<i64>,
 }
 
 #[derive(Deserialize)]
@@ -551,10 +554,14 @@ impl Server {
         let project = self.project()?;
         let all = checks::discover(&project.tests, &project.lib)?;
         let selected = checks::select(&all, &a.ids, &a.tags)?;
+        let spec = a.setup.as_deref().map(|s| ops::spec(&project, s)).transpose()?;
+        if let Some(n) = a.parallel {
+            let n = u32::try_from(n).unwrap_or(0);
+            crate::runner::parallel::check_options(n, spec.as_ref(), a.each_setup)?;
+        }
         if a.each_setup {
             return self.run_start_each(project, selected, a.ids, a.tags, repeat).await;
         }
-        let spec = a.setup.as_deref().map(|s| ops::spec(&project, s)).transpose()?;
         let (running, run_id) = blocking(|| {
             let mut conn = client::connect()?;
             let running = ops::session_of(conn.request(&Request::SessionInfo, |_| {})?);
@@ -563,7 +570,19 @@ impl Server {
         })
         .await
         .map(|v| (v[0].clone(), v[1].as_str().unwrap_or_default().to_string()))?;
+        let parallel = match (a.parallel, &spec) {
+            (Some(workers), Some(spec)) => {
+                ops::refuse_session_for_parallel(&running)?;
+                Some(crate::wire::ParallelSpec {
+                    workers: workers as u32,
+                    spec: spec.clone(),
+                })
+            }
+            _ => None,
+        };
         let start = match (&spec, running.is_null()) {
+            // A parallel run starts and stops its own workers (RUN-08).
+            _ if parallel.is_some() => None,
             (Some(spec), true) => Some(spec.clone()),
             (Some(spec), false) if running["setup"] != spec.setup.name.as_str() => {
                 return Err(crate::cli::other_setup(&running, &spec.setup.name));
@@ -577,7 +596,7 @@ impl Server {
             _ => None,
         };
         let total = selected.len() * repeat as usize;
-        let starting = start.is_some();
+        let starting = start.is_some() || parallel.is_some();
         let setup = match &spec {
             Some(spec) => Some(spec.setup.name.clone()),
             None => running["setup"].as_str().map(String::from),
@@ -602,6 +621,7 @@ impl Server {
             run_id: Some(run_id.clone()),
             repeat,
             slow_step: project.slow_step,
+            parallel,
         };
         let root = project.root.clone();
         std::thread::spawn(move || follow(runs, id, root, start, request));

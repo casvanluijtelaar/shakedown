@@ -88,7 +88,8 @@
           "properties": {"kind": {"type": "string"}, "message": {"type": "string"}}
         },
         "duration_s": {"type": "number", "minimum": 0},
-        "slow": {"type": "boolean"}
+        "slow": {"type": "boolean"},
+        "worker": {"type": "string", "pattern": "^w[1-8]$"}
       }
     },
     "RunResult": {
@@ -132,6 +133,7 @@
             }
           }
         },
+        "parallel": {"$ref": "#/$defs/Parallel"},
         "handed_over": {
           "oneOf": [
             {"type": "null"},
@@ -182,7 +184,25 @@
               "current_check": {"type": ["string", "null"]}
             }
           },
-          "last_reload": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/ReloadAnswer"}]}
+          "last_reload": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/ReloadAnswer"}]},
+          "workers": {
+            "oneOf": [
+              {"type": "null"},
+              {
+                "type": "array",
+                "items": {
+                  "type": "object", "required": ["name", "session_id", "state", "check_id", "p1"],
+                  "properties": {
+                    "name": {"type": "string", "pattern": "^w[1-8]$"},
+                    "session_id": {"type": ["string", "null"]},
+                    "state": {"type": "string"},
+                    "check_id": {"type": ["string", "null"]},
+                    "p1": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/LiveMachine"}]}
+                  }
+                }
+              }
+            ]
+          }
         }
       }
     },
@@ -236,7 +256,7 @@
     },
     {
       "name": "run_start",
-      "description": "Starts a run of the selected checks against the session and returns its run_id at once; follow it with run_status and read it with run_result. ids run in the order given, once per time given; repeat (1 to 100) runs each of them that many times in a row, and run_result then gives each check's summary: pass, fail, flaky, invalid or not-run. With setup and no session, the run starts a session and stops it at its end, unless a check hands the session over to a manual tester (skd_fnc_handOver), which leaves it up. With each_setup and no session, it runs the selection in each setup a selected check names, one session after the other; run_id is then a handle for all of them.",
+      "description": "Starts a run of the selected checks against the session and returns its run_id at once; follow it with run_status and read it with run_result. ids run in the order given, once per time given; repeat (1 to 100) runs each of them that many times in a row, and run_result then gives each check's summary: pass, fail, flaky, invalid or not-run. With setup and no session, the run starts a session and stops it at its end, unless a check hands the session over to a manual tester (skd_fnc_handOver), which leaves it up. With each_setup and no session, it runs the selection in each setup a selected check names, one session after the other; run_id is then a handle for all of them. With parallel (2 to 8), setup naming a singleplayer setup and no session, it runs the selection over up to that many games at once, as many as the machine's memory holds, each check execution on the next game that is free; each outcome names its worker, w1 to w8, and run_result gives the workers asked for and started.",
       "inputSchema": {
         "type": "object", "additionalProperties": false,
         "properties": {
@@ -244,7 +264,8 @@
           "tags": {"type": "array", "items": {"type": "string"}},
           "setup": {"type": "string"},
           "each_setup": {"type": "boolean"},
-          "repeat": {"type": "integer", "minimum": 1, "maximum": 100}
+          "repeat": {"type": "integer", "minimum": 1, "maximum": 100},
+          "parallel": {"type": "integer", "description": "2 to 8 games at once; needs setup naming a singleplayer setup and no session running."}
         }
       },
       "outputSchema": {

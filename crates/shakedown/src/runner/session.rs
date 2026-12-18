@@ -1323,7 +1323,7 @@ impl Session {
         for (name, pid) in children {
             runner.log(&format!("{} {name}: process {pid} stopped", self.id));
         }
-        runner.set_session(None);
+        runner.forget_session(&self.id);
         self.changed.notify_waiters();
     }
 
@@ -1499,13 +1499,31 @@ pub async fn start(
         ))
         .tag("session-exists"));
     }
+    start_as(runner, project, spec, progress, None, &|s| runner.set_session(Some(s))).await
+}
+
+/// Starts a session as `start` does: the runner's one session with `worker` `None`, or the worker
+/// session `worker` of a parallel run, whose id ends in `-<worker>` so workers started in the same
+/// second differ (`RUN-08`). `register` hands the session to the runner before its first process
+/// starts, so the runner knows it when that process's extension says hello.
+pub(crate) async fn start_as(
+    runner: &Arc<Runner>,
+    project: PathBuf,
+    spec: SetupSpec,
+    progress: &(dyn Fn(String) + Sync),
+    worker: Option<&str>,
+    register: &(dyn Fn(Arc<Session>) + Sync),
+) -> Result<Arc<Session>, CliError> {
     preconditions(runner, &spec)?;
     // The names of the logged-in Steam account, kept in memory for redaction (INT-STM-04).
     runner.set_redactor(crate::logs::Redactor::from_steam());
     let dedicated = spec.setup.mode == Mode::Dedicated;
 
     let now = SystemTime::now();
-    let id = format!("s-{}", shakedown_protocol::time::stamp(now));
+    let id = match worker {
+        None => format!("s-{}", shakedown_protocol::time::stamp(now)),
+        Some(w) => format!("s-{}-{w}", shakedown_protocol::time::stamp(now)),
+    };
     let state_dir = paths::project_state_dir(&project)
         .map_err(|e| CliError::framework(format!("Cannot create .shakedown in {}: {e}.", project.display())))?;
     let folder = state_dir.join("sessions").join(&id);
@@ -1598,7 +1616,7 @@ pub async fn start(
         )
         .map_err(io)?;
     }
-    runner.set_session(Some(Arc::clone(&session)));
+    register(Arc::clone(&session));
 
     if let Err((machine, cause)) = session.bring_up(runner, true, progress).await {
         session.fail(runner, &machine, cause);
@@ -2261,6 +2279,19 @@ impl Session {
     /// game processes keep running. False when the machine was lost already, or the session is
     /// starting or stopping, whose own steps handle a machine that goes away.
     pub(crate) fn lose(&self, machine: &str, reason: &'static str, exit_code: Option<u32>, message: String) -> bool {
+        self.lose_at(machine, reason, exit_code, message, None)
+    }
+
+    /// `lose`, with the wall-clock time the machine was lost when it is known to be earlier than
+    /// now, as a process's exit time is, so the order of `DM-06` holds (`P-09`).
+    pub(crate) fn lose_at(
+        &self,
+        machine: &str,
+        reason: &'static str,
+        exit_code: Option<u32>,
+        message: String,
+        at: Option<String>,
+    ) -> bool {
         {
             let mut inner = self.inner.lock().unwrap();
             if matches!(
@@ -2278,7 +2309,7 @@ impl Session {
             m.state = "lost";
             m.lost = Some(LostRecord {
                 reason,
-                at: shakedown_protocol::time::now(),
+                at: at.unwrap_or_else(shakedown_protocol::time::now),
                 instant: Instant::now(),
                 exit_code,
                 message: message.clone(),
@@ -2380,6 +2411,7 @@ impl Session {
                 name: String,
                 pid: Option<u32>,
                 exit: Option<u32>,
+                exited_at: Option<String>,
                 gap: Duration,
                 last: Option<String>,
                 asked: Vec<String>,
@@ -2394,6 +2426,7 @@ impl Session {
                         name: m.name.clone(),
                         pid: m.pid,
                         exit: m.process.as_ref().and_then(win::exited),
+                        exited_at: m.process.as_ref().and_then(|p| p.exited_at()),
                         gap: if m.left_mission.is_some_and(|t| t.elapsed() < LEAVE_CEILING) {
                             Duration::ZERO
                         } else {
@@ -2418,7 +2451,7 @@ impl Session {
                         m.name,
                         m.pid.map_or("?".into(), |p| p.to_string())
                     );
-                    if self.lose(&m.name, "exited", Some(code), message.clone()) {
+                    if self.lose_at(&m.name, "exited", Some(code), message.clone(), m.exited_at.clone()) {
                         runner.log(&format!("{} {}: lost: {message}", self.id, m.name));
                         tokio::spawn(Arc::clone(&self).find_dumps(m.name.clone()));
                     }

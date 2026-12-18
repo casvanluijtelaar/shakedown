@@ -4,6 +4,7 @@
 
 pub mod control;
 pub mod errors;
+pub mod parallel;
 pub mod record;
 pub mod release;
 pub mod reload;
@@ -55,6 +56,8 @@ pub struct Runner {
     /// Each run's stop switch and result file, by run id, from the moment its id is handed out
     /// (`RUN-05`).
     pub(crate) controls: Mutex<std::collections::HashMap<String, Arc<run::Control>>>,
+    /// The parallel run whose workers run beside the one session, if one is going (`RUN-08`).
+    pub(crate) parallel: Mutex<Option<Arc<parallel::Parallel>>>,
 }
 
 struct State {
@@ -88,6 +91,7 @@ impl Runner {
             failed: Mutex::new(None),
             last_reload: Mutex::new(None),
             controls: Mutex::new(std::collections::HashMap::new()),
+            parallel: Mutex::new(None),
         });
         let me = Arc::clone(&runner);
         tokio::spawn(async move {
@@ -127,6 +131,30 @@ impl Runner {
         state.idle_since = Instant::now();
     }
 
+    /// Forgets the stopped session `id` if it is the runner's one session; a parallel run's
+    /// worker is forgotten with its run (`RUN-08`).
+    pub(crate) fn forget_session(&self, id: &str) {
+        let mut state = self.state.lock().unwrap();
+        if state.session.as_ref().is_some_and(|s| s.id == id) {
+            state.session = None;
+        }
+        state.idle_since = Instant::now();
+    }
+
+    /// The session whose id is `id`: the one session, or a worker of the parallel run.
+    fn session_by_id(&self, id: &str) -> Option<Arc<Session>> {
+        if let Some(s) = self.session().filter(|s| s.id == id) {
+            return Some(s);
+        }
+        let parallel = self.parallel.lock().unwrap().clone()?;
+        parallel.session(id)
+    }
+
+    /// The parallel run going, if any.
+    pub(crate) fn parallel(&self) -> Option<Arc<parallel::Parallel>> {
+        self.parallel.lock().unwrap().clone()
+    }
+
     pub fn next_run_number(&self) -> u32 {
         self.runs.fetch_add(1, Ordering::SeqCst) + 1
     }
@@ -135,7 +163,11 @@ impl Runner {
     /// and returns true. Both happen under the state lock, so no client is accepted after it.
     fn close_if_idle(&self) -> bool {
         let mut state = self.state.lock().unwrap();
-        if state.session.is_none() && state.clients == 0 && state.idle_since.elapsed() >= IDLE_EXIT {
+        if state.session.is_none()
+            && state.clients == 0
+            && state.idle_since.elapsed() >= IDLE_EXIT
+            && self.parallel.lock().unwrap().is_none()
+        {
             state.closing = true;
             let _ = std::fs::remove_file(paths::runner_file());
             return true;
@@ -178,8 +210,8 @@ impl Runner {
                 machine,
                 token,
             }) => {
-                let current = self.session();
-                let Some(s) = current.filter(|s| s.id == session && s.token == token && s.has_machine(&machine)) else {
+                let current = self.session_by_id(&session);
+                let Some(s) = current.filter(|s| s.token == token && s.has_machine(&machine)) else {
                     self.refuse("extension", pid, "bad-token");
                     return;
                 };
@@ -295,6 +327,13 @@ impl Runner {
         let progress = |message: String| {
             let _ = tx.send(Event::Progress { message });
         };
+        // While a parallel run's workers run, a request that names the one session or one of its
+        // machines is refused naming the run (SES-02, RUN-08, DEF-42).
+        if let Some(p) = self.parallel()
+            && let Some(error) = parallel::refuse(&p, &request)
+        {
+            return Event::Error { error };
+        }
         let answer = match request {
             Request::SessionInfo => Ok(Event::Session {
                 session: self.session().map(|s| s.view()),
@@ -319,6 +358,7 @@ impl Runner {
                     "session": self.session().map(|s| s.view()).or_else(|| self.failed.lock().unwrap().clone()),
                     "run": self.progress.lock().unwrap().clone(),
                     "last_reload": self.last_reload.lock().unwrap().clone(),
+                    "workers": self.parallel().map(|p| p.view()),
                 }),
             }),
             Request::Reload {
@@ -411,6 +451,7 @@ impl Runner {
                 run_id,
                 repeat,
                 slow_step,
+                parallel,
             } => {
                 let emit = |line: serde_json::Value, text: String| {
                     let _ = tx.send(Event::Check { line, text });
@@ -418,6 +459,31 @@ impl Runner {
                 let started = |run_id: String, total: usize| {
                     let _ = tx.send(Event::RunStarted { run_id, total });
                 };
+                if let Some(parallel) = parallel {
+                    let progress = |message: String| {
+                        let _ = tx.send(Event::Progress { message });
+                    };
+                    return parallel::run(
+                        self,
+                        project,
+                        parallel,
+                        parallel::Selected {
+                            setups,
+                            checks,
+                            ids,
+                            tags,
+                            run_id,
+                            repeat,
+                            slow_step,
+                        },
+                        &started,
+                        &emit,
+                        &progress,
+                    )
+                    .await
+                    .map(|result| Event::RunDone { result })
+                    .unwrap_or_else(|error| Event::Error { error });
+                }
                 run::run(
                     self,
                     project,
