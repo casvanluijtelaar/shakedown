@@ -32,7 +32,7 @@ If `komac update` drops the key, the next version's manifest makes winget link `
 
 ## Recommendation
 
-Option 2, in M21: the release is made by a workflow run with no step by hand (`DST-06`), so there is no moment for option 1, and Komac 2.17.2 already writes the manifests with `--dry-run --output` and submits them with `komac submit`, so the check costs one step (`DST-07`, research `40-release-please.md`).
+Option 2, in M21: the release is made by a workflow run with no step by hand (`DST-06`), so there is no moment for option 1, and Komac 2.17.2 already writes the manifests without submitting them with `--exit --output` and submits them with `komac submit`, so the check costs one step (`DST-07`, research `40-release-please.md`).
 
 ## Acceptance criteria
 

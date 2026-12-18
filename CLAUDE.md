@@ -35,7 +35,7 @@ Documents, by task:
 - **`engineering/coordinator.md`**: the coordinator's playbook, coordinator sessions only. No role reads it.
 - **`tools/okf_check.py`**: the bundle check. Run `python3 tools/okf_check.py` after adding, moving or editing any concept. It also prints open findings and uncovered requirements and stories.
 
-Source code folders: `Cargo.toml` and `rustfmt.toml` (the Rust workspace), `crates/shakedown/`, `crates/shakedown-ext/`, `crates/shakedown-protocol/`, `addon/`, `e2e/`, `tools/install.py`, `tools/install.ps1`, `tools/package.py`, `tools/winget.py`, `tools/commit_check.py`, their tests `tools/test_*`, `.github/workflows/`, and release-please's `release-please-config.json`, `.release-please-manifest.json` and `CHANGELOG.md`. `engineering/spec/07-tech-stack.md` says what each holds; `fixtures/` is added by the first milestone that needs a fixture mod.
+Source code folders: `Cargo.toml` and `rustfmt.toml` (the Rust workspace), `crates/shakedown/`, `crates/shakedown-ext/`, `crates/shakedown-protocol/`, `addon/`, `e2e/`, `tools/install.py`, `tools/install.ps1`, `tools/package.py`, `tools/winget.py`, `tools/commit_check.py`, their tests `tools/test_*` with their data in `tools/testdata/`, `.github/workflows/`, and release-please's `release-please-config.json`, `.release-please-manifest.json` and `CHANGELOG.md`. `engineering/spec/07-tech-stack.md` says what each holds; `fixtures/` is added by the first milestone that needs a fixture mod.
 
 ## Which role you are working in
 

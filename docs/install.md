@@ -1,7 +1,7 @@
 ---
 type: Documentation
 title: Installing, upgrading and removing
-description: What Shakedown needs on the machine, how to install a release with winget, the one-line script or the zip by hand, how to upgrade and remove it, what a release holds and its licence, the files the runner keeps for itself, and how to build and install from source.
+description: What Shakedown needs on the machine, how to install a release with winget, the one-line script or the zip by hand, how to upgrade and remove it, what a release holds, where each version's changes are and its licence, the files the runner keeps for itself, and how to build and install from source.
 status: draft
 ---
 
@@ -85,6 +85,12 @@ THIRD-PARTY-LICENSES.txt                 the licence and notices of every packag
 
 Keep `shakedown.exe` and `@shakedown\` together: the binary finds the addon next to itself. You never list `@shakedown` in your project file; every session loads it after your mods.
 
+### What changed in a version
+
+Each version's features, fixes and breaking changes are in [`CHANGELOG.md`](../CHANGELOG.md) at the root of the repository, newest first, each with the ID it serves and a link to its commit. The same entry is the notes of the version's [GitHub release](https://github.com/casvanluijtelaar/shakedown/releases). Read it before an upgrade: below 1.0.0, a version that raises the minor, such as 0.3.0, holds a breaking change.
+
+### Licence
+
 Shakedown is licensed GPL-2.0-or-later. `shakedown.exe` includes `rmcp`, which is Apache-2.0 only, so that binary is distributed under the terms of GPL version 3. The licence covers Shakedown's code; what you may do with Arma 3 is still set by the game's EULA.
 
 ## Upgrade
@@ -165,7 +171,7 @@ Install again while no runner runs: Windows keeps the binary of a running runner
 
 ### A release zip
 
-The release workflow builds each release with `tools/package.py`, which runs on any Windows machine with the build tools:
+A release is made by merging the release pull request that release-please keeps on GitHub; the release workflow then tags the merge commit, builds the release with `tools/package.py`, publishes it and takes it to winget. `tools/package.py` runs on any Windows machine with the build tools:
 
 ```
 python tools/package.py --tag v<version>

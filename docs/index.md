@@ -14,7 +14,7 @@ New to it? Read the quickstart, then the pages in order. Each page stands on its
 ## Getting started
 
 * [Quickstart](quickstart.md) - From nothing to a first passing check in singleplayer and on a dedicated server - install Shakedown, write the project's two files and a check, run it, keep a session up, and read the result and the exit code.
-* [Installing, upgrading and removing](install.md) - What Shakedown needs on the machine, how to install a release with winget, the one-line script or the zip by hand, how to upgrade and remove it, what a release holds and its licence, the files the runner keeps for itself, and how to build and install from source.
+* [Installing, upgrading and removing](install.md) - What Shakedown needs on the machine, how to install a release with winget, the one-line script or the zip by hand, how to upgrade and remove it, what a release holds, where each version's changes are and its licence, the files the runner keeps for itself, and how to build and install from source.
 * [The project file](project-file.md) - Every key of shakedown.toml with examples, and the shakedown.local.toml beside it that names the folders of one contributor's machine - the game, the tests and library folders, base_port and slow_step, mods with CBA, ACE, pinned versions and the keys reload watches, and singleplayer and dedicated setups with clients, headless clients and late joiners - and what a mistake in either file looks like.
 
 ## Sessions
