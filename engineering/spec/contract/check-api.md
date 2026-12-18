@@ -266,7 +266,7 @@ A check that ends `pass` is **handed over**:
 - no reset follows, so the player stands where the check put it and every object the check made is there;
 - the session stays up and `ready`, also when the run started its own session with `--setup` (`RUN-04`); in `run --each-setup` that setup's session stays up and no further setup starts.
 
-The next `run`, `reset`, `reload` or `session stop` takes the session back as usual: the reset before the next check, or the `reset` command, removes the list from the screen with the rest of the check's state. A check that ends `fail` or `invalid` is not handed over; the run goes on with its reset as usual.
+The next `run`, `reset`, `reload` or `session stop` takes the session back as usual: the reset before the next check, or the `reset` command, removes the list from the screen with the rest of the check's state. A check that ends `fail` or `invalid` is not handed over; the run goes on with its reset as usual. In a parallel run (`RUN-08`) no session can stay up for a person, since every worker is stopped at the run's end: a check that calls `skd_fnc_handOver` there ends `fail` / `check-error`, saying a hand over needs a run without `--parallel`, and the run goes on.
 
 ```sqf
 // @check US-083 The owner looks at the crate the fixture adds

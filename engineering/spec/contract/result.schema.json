@@ -21,11 +21,12 @@
       "items": { "$ref": "#/$defs/RepeatSummary" }
     },
     "logs": {
-      "description": "Each machine's log excerpt for the run, by machine name: a path relative to the run folder.",
+      "description": "Each machine's log excerpt for the run, by machine name: a path relative to the run folder. Empty in a parallel run, whose logs are each worker's.",
       "type": "object",
       "propertyNames": { "$ref": "#/$defs/MachineName" },
       "additionalProperties": { "$ref": "#/$defs/RelativePath" }
-    }
+    },
+    "parallel": { "$ref": "#/$defs/Parallel" }
   },
   "$defs": {
     "Time": {
@@ -40,6 +41,56 @@
       "pattern": "^[^/\\\\:][^\\\\:]*$"
     },
     "MachineName": { "type": "string", "pattern": "^(server|p[1-9][0-9]*|hc[1-9][0-9]*)$" },
+    "WorkerName": { "type": "string", "pattern": "^w[1-8]$" },
+    "Parallel": {
+      "description": "Only in a parallel run: the workers asked for and started, what ENV-02 read once w1 was ready, and each worker (RUN-08, ENV-02).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["asked", "started", "memory", "workers"],
+      "properties": {
+        "asked": { "type": "integer", "minimum": 2, "maximum": 8 },
+        "started": { "type": "integer", "minimum": 0, "maximum": 8 },
+        "memory": {
+          "description": "null when w1 never became ready.",
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["free_gb", "game_gb", "per_game_gb", "reserve_gb", "fits"],
+              "properties": {
+                "free_gb": { "description": "The machine's free physical memory once w1 was ready, in GB of 2^30 bytes.", "type": "number", "minimum": 0 },
+                "game_gb": { "description": "The working set of w1's game at ready.", "type": "number", "minimum": 0 },
+                "per_game_gb": { "description": "game_gb plus a quarter: what each further game is counted at.", "type": "number", "minimum": 0 },
+                "reserve_gb": { "description": "The memory left free.", "type": "number", "minimum": 0 },
+                "fits": { "description": "How many more games the free memory holds.", "type": "integer", "minimum": 0 }
+              }
+            }
+          ]
+        },
+        "workers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "session_id", "state", "reason", "executions", "machines", "logs"],
+            "properties": {
+              "name": { "$ref": "#/$defs/WorkerName" },
+              "session_id": { "oneOf": [{ "type": "null" }, { "type": "string", "pattern": "^s-\\d{8}-\\d{6}-w[1-8]$" }] },
+              "state": { "enum": ["finished", "failed", "broken", "not-started"] },
+              "reason": { "description": "Why it failed, broke or was not started; null for finished.", "type": ["string", "null"] },
+              "executions": { "type": "integer", "minimum": 0 },
+              "machines": { "type": "array", "items": { "$ref": "#/$defs/Machine" } },
+              "logs": {
+                "type": "object",
+                "propertyNames": { "$ref": "#/$defs/MachineName" },
+                "additionalProperties": { "$ref": "#/$defs/RelativePath" }
+              }
+            }
+          }
+        }
+      }
+    },
     "CheckId": { "type": "string", "pattern": "^[^/\\\\][^\\\\]*$" },
     "Clocks": {
       "description": "The clocks of OBS-05, read on one machine at one moment.",
@@ -198,7 +249,8 @@
         "errors": { "type": "array", "items": { "$ref": "#/$defs/ScriptError" } },
         "events": { "description": "Every event the check recorded (EVT-01).", "type": "array", "items": { "$ref": "#/$defs/RecordedEvent" } },
         "evidence": { "$ref": "#/$defs/Evidence" },
-        "handed_over": { "description": "Only on the execution that handed the session over to a manual tester, which is pass (MAN-01).", "$ref": "#/$defs/HandedOver" }
+        "handed_over": { "description": "Only on the execution that handed the session over to a manual tester, which is pass (MAN-01).", "$ref": "#/$defs/HandedOver" },
+        "worker": { "description": "Only in a parallel run: the worker that ran this execution (RUN-08).", "$ref": "#/$defs/WorkerName" }
       },
       "allOf": [
         {
@@ -309,7 +361,7 @@
         "check_id": { "$ref": "#/$defs/CheckId" },
         "repeat": { "description": "The repeat the execution would have had.", "type": "integer", "minimum": 1 },
         "reason": { "enum": ["setup", "run-stopped", "session-failed", "session-broken", "handed-over"] },
-        "message": { "description": "For session-failed: the start's reason (RUN-07).", "type": "string" }
+        "message": { "description": "For session-failed: the start's reason (RUN-07, RUN-08); for session-broken in a parallel run, why the last worker broke.", "type": "string" }
       }
     },
     "RepeatSummary": {
