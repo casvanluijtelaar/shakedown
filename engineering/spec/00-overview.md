@@ -19,6 +19,7 @@ The product requirements are in [client-requirements.md](client-requirements.md)
 | Test author | Writes checks in SQF against the check API, from a mod's user stories, without reading the mod's source. Runs them, reads the verdicts. Often an AI agent. |
 | Mod developer | Changes the mod, reloads it into a running session, reruns the checks a finding or story names. Often an AI agent in the mod's own repository. |
 | Manual tester | Is put at the start of a situation by the framework (`CR-52`, after the MVP). |
+| Maintainer | Changes Shakedown itself in commits in Conventional Commits form, and releases it by merging the release pull request (`CR-71`, `NFR-MT-04`). The owner, and the AI agent sessions that write its code. |
 
 ## Goals
 
@@ -35,7 +36,7 @@ In scope, for the first release (the MVP, PRD section 9):
 - Running SQF on a named machine and reading the result back as data; building a scene; making a player use a mod's `addAction` actions and CBA keybinds; waiting and asserting on one or every machine; catching script errors per machine and step; keeping each machine's log.
 - A command line and an MCP server for AI agents, with the same results.
 
-Out of scope, as the PRD says: Arma Reforger, Arma 4 and DayZ; CI/CD; unit tests of SQF outside the game; building, packing or signing mods; public servers and BattlEye; screenshots as a verdict; the machine's mouse and keyboard; reading or patching the mod's source.
+Out of scope, as the PRD says: Arma Reforger, Arma 4 and DayZ; CI/CD for the mods under test (the framework's own gates and release run on GitHub Actions, `NFR-MT-03`, `DST-05` to `DST-07`); unit tests of SQF outside the game; building, packing or signing mods; public servers and BattlEye; screenshots as a verdict; the machine's mouse and keyboard; reading or patching the mod's source.
 
 Also out, by the owner's answers in `engineering/research/02-gaps.md`:
 

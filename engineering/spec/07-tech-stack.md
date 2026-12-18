@@ -45,7 +45,8 @@ Versions were looked up on 2026-11-04 from crates.io, GitHub releases, `static.r
 | `regex` | 1.13.1 | The `logs` filter and the RPT error scan. | crates.io |
 | `jsonschema` | 0.60.2, tests only | Validating every result file the tests produce against `result.schema.json`. | crates.io |
 | SQF | the game's | The in-game agent and the check API. | - |
-| Komac | 2.17.2 (2026-11-03, looked up 2026-11-21) | Opening the pull request to `microsoft/winget-pkgs` for each release after the first (`DST-02`). | GitHub release |
+| Komac | 2.17.2 (2026-11-03, looked up 2026-11-21, still the latest on 2026-12-18) | Writing and submitting the winget update of each release once the package is in `microsoft/winget-pkgs` (`DST-02`, `DST-07`). | GitHub release |
+| release-please-action | 5.0.3 (2026-12-14, looked up 2026-12-18), pinned to its commit `551209b7dd10cb61b2fbcdce28aa097d1e689759`, holding release-please 17.13.0 | The release pull request, the tag and the draft release from Conventional Commits (`DST-05`, `DST-06`). Release type `simple` with `toml` extra-files for `Cargo.toml` and `Cargo.lock`; type `rust` cannot raise a version the crates inherit from the workspace (`SPK-25`). Pinned to a commit because it runs with write access to the repository. | GitHub release |
 | Python 3 and PyYAML 6.0.3 | as in CI | The bundle check (`tools/okf_check.py`), the install script (`tools/install.py`) that builds the binary, the extension and the addon and assembles the install folder, and the release packaging (`tools/package.py`). | `.github/workflows/ci.yml` |
 
 What is written in the project instead of taken as a dependency: the FNV-1a hash for file snapshots, the redaction of Steam IDs, the `-autotest` and `mission.sqm` generators, the newline-delimited JSON framing between the runner and the extension.
@@ -117,10 +118,13 @@ These sit at the repository root, beside `docs/` and `README.md`; `engineering/`
 | `tools/install.py` | Builds the framework and assembles the install folder, by default `target/shakedown/`. |
 | `tools/install.ps1` | The one-line install of a release (`DST-03`), published with each release; its tests are `tools/test_install.ps1`. |
 | `tools/package.py` | Checks a release tag against the workspace version, builds the binary, the extension and the addon, writes `THIRD-PARTY-LICENSES.txt` from `Cargo.lock` and `cargo metadata`, and assembles the release zip and its `.sha256` in `target/dist/` (`DST-01`, `NFR-LG-04`); its tests are `tools/test_package.py`. |
-| `.github/workflows/` | `ci.yml`, the gates below; `release.yml`, the release built from a tag (`DST-01`, `DST-02`). |
+| `.github/workflows/` | `ci.yml`, the gates below, on every pull request and as a reusable workflow; `release.yml`, on every push to `main`: the gates, then release-please, then for a merged release pull request the build, the publication and the winget submission (`DST-01`, `DST-02`, `DST-05` to `DST-07`). |
+| `release-please-config.json`, `.release-please-manifest.json`, `CHANGELOG.md` | release-please's config and the last released version, which it keeps; the changelog it writes (`DST-05`). |
+| `tools/winget.py` | Moves the manifests of the open first winget submission to a new version, and checks an installer manifest for `ArchiveBinariesDependOnPath: true` (`DST-07`); its tests are `tools/test_winget.py`. |
+| `tools/commit_check.py` | Checks the commits of a push against Conventional Commits form (`NFR-MT-04`); its tests are `tools/test_commit_check.py`. |
 | `LICENSE` | GPL-2.0-or-later (`NFR-LG-04`). |
 
-GitHub Actions runs, besides the bundle check: `cargo fmt --check`, `cargo clippy -- -D warnings` and `cargo test` on Windows and Linux, the tests of `tools/package.py` there too, the tests of `tools/install.ps1` on Windows, and `hemtt check` on the addon. Nothing there starts the game. On a tag `v<version>` it builds the release on `windows-latest` with cargo and HEMTT and publishes it, and submits the version to winget with a classic token of the owner's in the repository secret `WINGET_TOKEN`, used by that job only.
+GitHub Actions runs, besides the bundle check: `cargo fmt --check`, `cargo clippy -- -D warnings` and `cargo test` on Windows and Linux, the tests of `tools/package.py` there too, the tests of `tools/install.ps1` on Windows, `hemtt check` on the addon, and the Conventional Commits form of the commits a push brings (`NFR-MT-04`). Nothing there starts the game. On a push to `main` whose gates pass, release-please runs with the repository's `GITHUB_TOKEN`, granted `contents: write` and `pull-requests: write` in its job alone; since GitHub starts no workflow for what that token creates, the build runs as later jobs of the same run, on `windows-latest` with cargo and HEMTT, and attaches its files to the draft release before it publishes it. The winget step uses a classic token of the owner's in the repository secret `WINGET_TOKEN`, in that job only.
 
 ## Contract files
 

@@ -48,6 +48,7 @@ A working MVP early beats a careful product late. The plan puts a usable framewo
 | Test author | Writes acceptance checks for a mod from its user stories, without reading the mod's source. Often an AI agent (the test developer role), sometimes a person. | Set up a situation in the game, make players do things, wait for an outcome and assert it, on every machine that matters. |
 | Mod developer | Changes the mod's code and wants to know at once whether it still does what it promised. Often an AI agent working in the mod's own repository. | Reload the changed code into a running game and rerun the checks a finding names, without a restart. |
 | Manual tester | A person who does the visual and feel checks no script can judge. | Be put at the right spot in the right situation by the framework, with a list of what to look for, instead of pasting into the debug console. |
+| Maintainer | Changes and releases Shakedown itself: the owner, and the AI agent sessions that write its code and commits. | Get every change pushed to `main` into a release that test authors can install, with one merge and no release step by hand. |
 
 ## 4. Scope
 
@@ -66,7 +67,7 @@ A working MVP early beats a careful product late. The plan puts a usable framewo
 ### Out of scope
 
 - Arma Reforger, Arma 4 and DayZ.
-- CI/CD. The framework runs on a developer's machine. Running it on a CI runner is deferred.
+- CI/CD for the mods under test. The framework runs on a developer's machine. Running it on a CI runner is deferred. The framework's own gates and release run on CI (CR-71).
 - Unit testing of SQF functions outside the running game. Mods keep their own unit tests.
 - Building, packing or signing mods. The framework loads a mod that some other tool built.
 - Hosting public servers, or running with BattlEye on. Test runs are local and private.
@@ -153,6 +154,7 @@ A working MVP early beats a careful product late. The plan puts a usable framewo
 | ID | Requirement | For | Priority |
 |---|---|---|---|
 | CR-70 | Install, upgrade and remove a released version of the framework on Windows without building it or cloning its source. | Test author, mod developer | should |
+| CR-71 | Release a version by merging one pull request: the version, the changelog, the GitHub release and the winget submission follow from the commits since the last release, with no other step by hand. | Maintainer | should |
 
 ## 6. Key scenarios
 
