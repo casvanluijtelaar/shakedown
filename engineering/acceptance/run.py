@@ -86,7 +86,7 @@ def main():
     ap = argparse.ArgumentParser(description="Shakedown acceptance suite")
     ap.add_argument("--check", action="append", default=[],
                     help="run only checks whose name contains this text; repeat for several")
-    ap.add_argument("--repeat", type=int, default=1, help="run the in-session checks this many times in each session")
+    ap.add_argument("--repeat", type=int, default=1, help="run the in-session checks this many times in each session, and the offline checks this many times")
     ap.add_argument("--install", default=os.environ.get("SHAKEDOWN_INSTALL"), help="the install folder holding shakedown.exe")
     ap.add_argument("--game", default=os.environ.get("SHAKEDOWN_GAME", DEFAULT_GAME), help="the Arma 3 folder")
     ap.add_argument("--cba", default=os.environ.get("SHAKEDOWN_CBA", DEFAULT_CBA), help="the CBA_A3 mod folder")
@@ -154,7 +154,12 @@ def main():
 
     log(f"shakedown {exe}, project {project}")
 
-    for c in [c for c in selected if c.phase in ("offline", "github")]:
+    # The offline checks start no game, so --repeat runs each of them that many times; the github checks judge
+    # what the owner's steps leave on GitHub, and run once.
+    for n in range(1, args.repeat + 1):
+        for c in [c for c in selected if c.phase == "offline"]:
+            run_check(c, n)
+    for c in [c for c in selected if c.phase == "github"]:
         run_check(c, 1)
 
     in_session = [c for c in selected if c.phase in ("nosteam", "claude", "start", "session", "end")]

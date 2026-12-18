@@ -32,7 +32,7 @@ From the repository root:
 
 ```
 python engineering/acceptance/run.py                 # every check, once
-python engineering/acceptance/run.py --repeat 3      # the in-session checks three times in each game session (the flake check)
+python engineering/acceptance/run.py --repeat 3      # the in-session checks three times in each game session, and the offline checks three times (the flake check)
 python engineering/acceptance/run.py --list          # print every check's name and phase, start nothing
 ```
 
@@ -75,7 +75,7 @@ Options of `run.py`:
 | Option | Meaning |
 |---|---|
 | `--check <text>` | Run only checks whose name contains this text. Repeat it for several. |
-| `--repeat <n>` | Run the in-session checks `n` times in each game session. Default 1. |
+| `--repeat <n>` | Run the in-session checks `n` times in each game session, and the `offline` checks `n` times. The `github` checks run once. Default 1. |
 | `--install <dir>` | The install folder holding `shakedown.exe`. Default: the `SHAKEDOWN_INSTALL` variable, else `shakedown` on `PATH`, else `target\shakedown\`. |
 | `--game <dir>` | The Arma 3 folder. Default: the `SHAKEDOWN_GAME` variable, else `C:\Program Files (x86)\Steam\steamapps\common\Arma 3`. |
 | `--cba <dir>` | The CBA_A3 mod folder. Default: the `SHAKEDOWN_CBA` variable, else the Steam Workshop folder of item 450814997. |

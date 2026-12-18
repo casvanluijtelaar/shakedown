@@ -317,6 +317,14 @@ def latest_release():
     return gh_json("api", f"repos/{REPO_SLUG}/releases/latest")
 
 
+def last_release():
+    """The release last published, a pre-release included: release-please reads the commits since its tag (DST-05),
+    while releases/latest never names a pre-release."""
+    rels = [r for r in gh_json("api", f"repos/{REPO_SLUG}/releases?per_page=30") if not r["draft"]]
+    assert rels, "no published release"
+    return max(rels, key=lambda r: r["published_at"])
+
+
 def entry_lines(text):
     """The bullet lines of a changelog entry, with the markdown link targets kept."""
     return [l.strip() for l in text.splitlines() if l.strip().startswith("* ")]
@@ -341,9 +349,14 @@ def us102_one_pr(ctx):
         f"the pull request changes {sorted(files)}"
     heading = [l for l in pr["body"].splitlines() if l.startswith("## ")]
     assert heading and v in heading[0], f"the entry in the body is not of {v}: {heading}"
-    last = latest_release()["tag_name"]
+    prev = last_release()
+    last = prev["tag_name"]
     assert f"compare/{last}...v{v}" in heading[0], \
         f"the entry {heading[0]!r} does not start after the last release {last} (US-104 5)"
+    if prev["prerelease"]:
+        # After a pre-release's release, the first commit pushed sets its plain version by Release-As (DST-05, m21-1).
+        plain = last.lstrip("v").split("-", 1)[0]
+        assert v == plain, f"after the pre-release {last} the release pull request proposes {v}, expected {plain}"
     unmerged = [p for p in release_prs("closed") if not p["mergedAt"] and p["title"].startswith("chore: release ")]
     assert not unmerged, f"a second release pull request was opened and closed: {[p['title'] for p in unmerged]}"
     ctx.log(f"US-102 release pull request #{pr['number']} {pr['title']}")
@@ -405,7 +418,7 @@ def us102_locked(ctx):
 @check("US-102 DST-05 with only docs, chore, refactor, test, build and ci commits on main since the last release, no "
        "release pull request is open", "github")
 def us102_none(ctx):
-    last = latest_release()["tag_name"]
+    last = last_release()["tag_name"]
     cmp = gh_json("api", f"repos/{REPO_SLUG}/compare/{last}...main")
     msgs = [c["commit"]["message"] for c in cmp["commits"]]
     # A commit not in the form raises nothing (DST-05); one in the form raises the version when its type is not
