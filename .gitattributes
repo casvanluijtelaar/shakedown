@@ -1,0 +1,2 @@
+# The winget manifests copied from microsoft/winget-pkgs#487410 keep their CRLF line ends byte for byte (DST-07).
+tools/testdata/winget/** -text
