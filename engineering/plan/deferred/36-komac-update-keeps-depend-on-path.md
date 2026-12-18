@@ -18,7 +18,7 @@ status: draft
 
 - `release.yml`, on a tag with no pre-release part whose package is already in `microsoft/winget-pkgs`, downloads Komac 2.17.2, checks its SHA-256 and runs `komac update ... --submit` with `WINGET_TOKEN`. It does not read the manifest it submits.
 - The first manifest also had leading spaces in three locale fields, which Komac kept and which were trimmed by hand; whether `komac update` copies those fields from the merged manifest is not seen either.
-- No version after `0.2.0` exists, so `komac update` has never run for this package.
+- microsoft/winget-pkgs#487410 is not merged, so the package is not in `microsoft/winget-pkgs` and `release.yml`'s winget step submits nothing: for `v0.2.1` it printed its notice. The owner moved the open pull request itself to `0.2.1`, and its installer manifest holds `ArchiveBinariesDependOnPath: true`. That shows nothing of `komac update`, which has never run for this package and cannot run until the pull request merges.
 
 ## The gap
 
