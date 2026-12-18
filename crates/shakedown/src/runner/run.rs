@@ -862,7 +862,7 @@ pub(super) async fn execute_check(
     if let Some((machine, _)) = session.lost_since(clock)
         && let Some(lost) = session.settled(&machine).await
     {
-        causes.push(lost_reason(folder, &machine, &lost));
+        causes.push(lost_reason(folder, &machine, &session.dumps_folder(&machine), &lost));
         let tail = session
             .profile(&machine)
             .map(|p| super::session::rpt_tail(&p, 20))
@@ -896,8 +896,8 @@ fn flag_slow(execution: &mut CheckExecution, slow_step: f64, timeout_s: u64) {
 }
 
 /// The reason of a check a lost machine ended (`DM-05`, `P-07`, `P-09`): the machine, how it was
-/// lost, its exit code and its crash dumps, copied into the run folder.
-fn lost_reason(folder: &Path, machine: &str, lost: &super::session::LostRecord) -> Reason {
+/// lost, its exit code and its crash dumps, copied into the run folder under `dumps/<dumps_at>/`.
+fn lost_reason(folder: &Path, machine: &str, dumps_at: &str, lost: &super::session::LostRecord) -> Reason {
     // A client the check's code sent to another server is the author's mistake (SEC-05, DM-04).
     if lost.reason == "foreign-server" {
         return Reason {
@@ -910,7 +910,7 @@ fn lost_reason(folder: &Path, machine: &str, lost: &super::session::LostRecord) 
             at: lost.at.clone(),
         };
     }
-    let dumps = copy_dumps(folder, machine, &lost.dumps);
+    let dumps = copy_dumps(folder, dumps_at, &lost.dumps);
     let dumps = match (lost.reason, dumps.is_empty()) {
         ("exited", true) => "; it left no crash dump in its profile folder".to_string(),
         ("exited", false) => format!("; its crash dumps: {}", dumps.join(", ")),
@@ -985,13 +985,14 @@ fn decide(execution: &mut CheckExecution, causes: Vec<Reason>) {
     }
 }
 
-/// Copies a lost machine's crash dumps into the run folder as `dumps/<machine>/<file>`, once,
+/// Copies a lost machine's crash dumps into the run folder as `dumps/<at>/<file>`, once, where
+/// `at` is the machine or, in a parallel run, `<worker>/<machine>`,
 /// and returns their paths relative to it (`P-09` step 2, `RES-04`).
-pub(super) fn copy_dumps(folder: &Path, machine: &str, dumps: &[PathBuf]) -> Vec<String> {
+pub(super) fn copy_dumps(folder: &Path, at: &str, dumps: &[PathBuf]) -> Vec<String> {
     dumps
         .iter()
         .filter_map(|d| {
-            let rel = format!("dumps/{machine}/{}", d.file_name()?.to_string_lossy());
+            let rel = format!("dumps/{at}/{}", d.file_name()?.to_string_lossy());
             let to = folder.join(&rel);
             if !to.is_file() {
                 std::fs::create_dir_all(to.parent()?).ok()?;
@@ -2113,7 +2114,7 @@ pub(super) mod tests {
             dumps: vec![],
             searching: false,
         };
-        let r = lost_reason(Path::new("unused"), "p2", &lost);
+        let r = lost_reason(Path::new("unused"), "p2", "p2", &lost);
         assert_eq!(r.kind, "check-error");
         let mut e = sample("pass").checks.remove(0);
         decide(&mut e, vec![r]);
@@ -2156,7 +2157,7 @@ pub(super) mod tests {
             dumps: vec![dump.clone()],
             searching: false,
         };
-        let r = lost_reason(&run, "p2", &lost);
+        let r = lost_reason(&run, "p2", "p2", &lost);
         assert_eq!(r.kind, "machine-lost");
         assert_eq!(r.machine.as_deref(), Some("p2"));
         assert!(
@@ -2174,6 +2175,43 @@ pub(super) mod tests {
             dumps: copy_dumps(&run, "p2", &lost.dumps),
         });
         validate(&result);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// `US-109`, `RUN-08`, `RES-04`: in a parallel run a worker's lost machine's dumps go to
+    /// `dumps/<worker>/<machine>/` only, its reason names that path, and the result file's copy is
+    /// the same file, so two workers' dumps of one name stay apart and nothing lands in
+    /// `dumps/<machine>/`.
+    #[test]
+    fn us_109_run_08_res_04_a_workers_dumps_go_only_to_dumps_worker_machine() {
+        let dir = std::env::temp_dir().join(format!("skd-m22-dumps-{}", std::process::id()));
+        let run = dir.join("run");
+        let mut reasons = Vec::new();
+        for worker in ["w1", "w2"] {
+            let profile = dir.join(worker);
+            std::fs::create_dir_all(&profile).unwrap();
+            let dump = profile.join("arma3_x64_2026-12-18_14-05-15.mdmp");
+            std::fs::write(&dump, worker.as_bytes()).unwrap();
+            let lost = super::super::session::LostRecord {
+                reason: "exited",
+                at: "2026-12-18T22:05:15.000Z".into(),
+                instant: Instant::now(),
+                exit_code: Some(1),
+                message: "p1's process 4242 exited unasked with exit code 1 (0x00000001)".into(),
+                dumps: vec![dump.clone()],
+                searching: false,
+            };
+            let at = super::super::session::dumps_folder(Some(worker), "p1");
+            let r = lost_reason(&run, "p1", &at, &lost);
+            let rel = format!("dumps/{worker}/p1/arma3_x64_2026-12-18_14-05-15.mdmp");
+            assert!(r.message.contains(&rel), "{}", r.message);
+            assert_eq!(copy_dumps(&run, &at, &lost.dumps), vec![rel.clone()]);
+            assert_eq!(std::fs::read(run.join(&rel)).unwrap(), worker.as_bytes());
+            reasons.push(r.message);
+        }
+        assert!(!run.join("dumps/p1").exists(), "dumps/p1/ was written");
+        assert!(reasons.iter().all(|m| !m.contains("dumps/p1/")), "{reasons:?}");
+        assert_eq!(super::super::session::dumps_folder(None, "p2"), "p2");
         let _ = std::fs::remove_dir_all(&dir);
     }
 

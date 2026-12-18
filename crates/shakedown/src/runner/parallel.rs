@@ -775,7 +775,7 @@ async fn work(ctx: Arc<Ctx>, i: usize, session: Arc<Session>) {
     for m in machines.iter_mut() {
         if let Some(lost) = m.lost.as_mut() {
             let found: Vec<PathBuf> = lost.dumps.iter().map(PathBuf::from).collect();
-            lost.dumps = run::copy_dumps(&ctx.folder, &format!("{name}/{}", m.name), &found);
+            lost.dumps = run::copy_dumps(&ctx.folder, &session.dumps_folder(&m.name), &found);
         }
     }
     ctx.parallel.with(i, |s| {

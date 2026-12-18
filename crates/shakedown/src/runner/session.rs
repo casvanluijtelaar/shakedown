@@ -419,6 +419,8 @@ pub struct Session {
     pub spec: SetupSpec,
     pub folder: PathBuf,
     pub started_at: String,
+    /// The worker of a parallel run this session is, as `w2`; `None` for the runner's one session.
+    pub worker: Option<String>,
     /// The copy of the session mission in the game's `MPMissions` folder, for a dedicated session.
     mission_copy: Option<PathBuf>,
     /// The server's `password` and `serverCommandPassword`, random per session (`INT-AR-05`).
@@ -1567,6 +1569,7 @@ pub(crate) async fn start_as(
         spec: spec.clone(),
         folder: folder.clone(),
         started_at: shakedown_protocol::time::format_system_time(now),
+        worker: worker.map(str::to_string),
         mission_copy,
         // 32 hexadecimal digits of a random value each; neither is the session token.
         password: paths::token("")[..32].to_string(),
@@ -2246,6 +2249,15 @@ fn close_flags(inner: &mut Inner, machine: &str) {
     }
 }
 
+/// The folder under `dumps/` for `machine`'s crash dumps: `<machine>`, or `<worker>/<machine>`
+/// for a worker of a parallel run (`RES-04`, `RUN-08`).
+pub fn dumps_folder(worker: Option<&str>, machine: &str) -> String {
+    match worker {
+        Some(w) => format!("{w}/{machine}"),
+        None => machine.to_string(),
+    }
+}
+
 /// The crash dumps in a profile folder, each with its size.
 fn dump_files(profile: &Path) -> Vec<(PathBuf, u64)> {
     let mut found: Vec<(PathBuf, u64)> = std::fs::read_dir(profile)
@@ -2268,6 +2280,12 @@ fn dump_files(profile: &Path) -> Vec<(PathBuf, u64)> {
 
 impl Session {
     /// Whether a machine of the session is `lost`.
+    /// The folder under `dumps/` of the run folder that a lost machine's crash dumps are copied to
+    /// (`RES-04`): `<machine>`, or `<worker>/<machine>` in a parallel run (`RUN-08`).
+    pub fn dumps_folder(&self, machine: &str) -> String {
+        dumps_folder(self.worker.as_deref(), machine)
+    }
+
     pub fn is_lost(&self, machine: &str) -> bool {
         let inner = self.inner.lock().unwrap();
         inner.machines.iter().any(|m| m.name == machine && m.lost.is_some())

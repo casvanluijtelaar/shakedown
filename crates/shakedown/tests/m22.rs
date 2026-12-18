@@ -47,7 +47,8 @@ fn waits(seconds: u32) -> String {
 }
 
 /// A project with the setup `sp` loading `@skd_fixture`, and the checks `ten` (passes after 10 s),
-/// `quick` (passes at once) and `exit` (ends its game's process with exit code 7).
+/// `quick` (passes at once), `exit` (ends its game's process with exit code 7) and `crash` (its
+/// game faults and leaves crash dumps).
 fn project(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("skd-m22-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
@@ -81,6 +82,14 @@ mods = ["fixture"]
             r#"// @check US-109 a check whose game ends under it
 ["p1", { [0.5, 7] call skdfx_fnc_exit }] call skd_fnc_on;
 ["p1", { false }, "the game ends first", 20] call skd_fnc_waitUntil;
+"#
+            .into(),
+        ),
+        (
+            "crash",
+            r#"// @check US-109 a check whose game crashes under it
+["p1", { [0.5] call skdfx_fnc_crash }] call skd_fnc_on;
+["p1", { false }, "the game crashes first", 20] call skd_fnc_waitUntil;
 "#
             .into(),
         ),
@@ -387,8 +396,10 @@ fn us_109_run_08_a_worker_that_fails_to_start_and_one_that_breaks_cost_only_thei
     );
 }
 
-/// `US-109` criteria 3 and 4: when every worker has broken, the executions not run are listed
-/// `not-run` / `session-broken`, and the command exits 2.
+/// `US-109` criteria 3 and 4, `RES-04`: when every worker has broken, the executions not run are
+/// listed `not-run` / `session-broken`, and the command exits 2. Each worker's game crashes, and
+/// its dumps are in the run folder under `dumps/<worker>/p1/` alone, where both the execution's
+/// reason and the result file's worker name them.
 #[test]
 #[ignore = "starts Arma 3; run by hand on a Windows machine with Arma 3"]
 fn us_109_run_08_every_worker_broken_leaves_the_rest_not_run_and_exits_2() {
@@ -396,7 +407,7 @@ fn us_109_run_08_every_worker_broken_leaves_the_rest_not_run_and_exits_2() {
     steam();
     let mut run = Background::start(
         &dir,
-        &["exit", "--setup", "sp", "--parallel", "2", "--repeat", "6"],
+        &["crash", "--setup", "sp", "--parallel", "2", "--repeat", "6"],
         true,
     );
     run.until("w1 running", Duration::from_secs(240), |s| {
@@ -404,9 +415,32 @@ fn us_109_run_08_every_worker_broken_leaves_the_rest_not_run_and_exits_2() {
     });
     let (code, printed) = run.wait(Duration::from_secs(400));
     assert_eq!(code, 2, "{printed}");
-    let (result, _) = result_of(&printed);
+    let (result, folder) = result_of(&printed);
     let workers = result["parallel"]["workers"].as_array().unwrap();
     assert!(workers.iter().all(|w| w["state"] == "broken"), "{workers:?}");
+    assert!(!folder.join("dumps").join("p1").exists(), "dumps/p1/ was written");
+    for w in workers {
+        let name = w["name"].as_str().unwrap();
+        let dumps: Vec<&str> = w["machines"][0]["lost"]["dumps"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|d| d.as_str().unwrap())
+            .collect();
+        assert!(!dumps.is_empty(), "{w}");
+        let lost = result["checks"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|c| c["worker"] == name && c["reason"]["kind"] == "machine-lost")
+            .unwrap_or_else(|| panic!("no machine-lost execution on {name}"));
+        let reason = lost["reason"]["message"].as_str().unwrap();
+        for d in &dumps {
+            assert!(d.starts_with(&format!("dumps/{name}/p1/")), "{d}");
+            assert!(folder.join(d).is_file(), "{d}");
+            assert!(reason.contains(d), "{reason}");
+        }
+    }
     let not_run = result["not_run"].as_array().unwrap();
     assert!(!not_run.is_empty());
     assert!(not_run.iter().all(|n| n["reason"] == "session-broken"), "{not_run:?}");
