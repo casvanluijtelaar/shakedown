@@ -10,11 +10,7 @@ verified: [{ by: "human:casvanluijtelaar", at: 2026-11-04T23:46:25+01:00 }]
 
 ## Questions for the owner
 
-A question the specification cannot settle is added here with its options, a recommendation and its reason, and its row is removed once the owner's answer is written into the spec where it applies.
-
-| # | Question | Options | Recommendation and reason |
-|---|---|---|---|
-| **Q-REL-01** | Which token release-please runs with (`DST-05`, `DST-06`; research `40-release-please.md`). | 1. The repository's `GITHUB_TOKEN`, with "Allow GitHub Actions to create and approve pull requests" on: the release pull request runs no CI, and the build runs in the same workflow run as release-please. 2. A fine-grained personal access token or a GitHub App token in a secret: the release pull request runs CI, and the tag could start a workflow of its own. | Option 1. It needs no long-lived secret with write access to the repository, by least privilege, `main` requires no check, and the gates run on the merge's push before any release is made (`DST-06`). Option 2 only if the owner wants CI on the release pull request itself. |
+None open. A question the specification cannot settle is added here with its options, a recommendation and its reason, and its row is removed once the owner's answer is written into the spec where it applies.
 
 ## Spikes
 
