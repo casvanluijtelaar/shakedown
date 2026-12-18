@@ -10,7 +10,8 @@ checks:
   - "US-106 DST-07 winget.py submit of a pre-release version submits nothing, needs no token and reaches no network"
 stories: [US-107, US-106]
 generated: { by: "claude-code/tester", at: 2026-12-18T03:58:30-08:00 }
-addressed: []
+addressed:
+  - { by: "claude-code/developer", at: 2026-12-18T04:39:28-08:00, note: "Plan: M21 criterion 4 brings US-107 about only in the demo's run of 0.2.3, with WINGET_TOKEN removed before the merge and set again before the failed winget job runs again; the pre-release option is gone. Changed engineering/plan/milestones/m21.md (demo, criterion 4, owner's step 5) and engineering/plan/reports/m21.md (criterion 4 row, owner's step 6 with the gh commands). The check US-106 DST-07 winget.py submit of a pre-release version ... passed on 2026-12-18." }
 verified: []
 ---
 
