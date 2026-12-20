@@ -28,7 +28,7 @@
 - **Script errors on any machine** fail the test, traced to their machine, file, line and step ([Script errors and logs](docs/script-errors-and-logs.md)).
 - **One JSON result file per run**, with each test's steps and their times, the evidence, the mod versions each machine loaded, and each machine's log lines ([Results](docs/results.md)).
 - **Every setup with one command**, repeats with a flaky summary, slow steps flagged, and unattended runs that leave nothing running ([Every setup and repeats](docs/every-setup-and-repeats.md)).
-- **Several games at once**: `shakedown run --setup <a singleplayer setup> --parallel <n>` spreads a long singleplayer suite over up to 8 games, as many as the machine's memory holds, for one result file in a fraction of the time ([Parallel runs](docs/parallel-runs.md)).
+- **Several games at once**: `shakedown run --setup <a singleplayer setup> --parallel <n>` spreads a long singleplayer suite over up to 8 games, as many as the machine's memory holds, for one result file; how much sooner it ends depends on the machine, and on a lower-powered PC it may not be faster at all ([Parallel runs](docs/parallel-runs.md)).
 - **Reload changed mod files** into the running game, by a mission restart where it can and a game restart where it must ([Reloading](docs/reloading.md)).
 - **Ask the running game**: run SQF, wait, try an assertion and inspect any machine from the command line ([Asking a running game](docs/asking-a-running-game.md)).
 - **Hand over to a person**: a test sets up a situation and leaves the game open with a list of what to look for ([Handing over](docs/handing-over.md)).

@@ -51,7 +51,7 @@ Session s-20261105-161208 of setup sp runs, not one of setup dedicated. Stop it 
 
 A run against a session you started leaves it `ready`, and what the last check left stays in the game until the next reset, so you can look at it. To run in every setup with one command, see [Every setup, repeats and slow steps](every-setup-and-repeats.md).
 
-**Over several games at once.** With no session running, `run --setup <a singleplayer setup> --parallel <n>` starts up to `n` games of that setup, 2 to 8, as many as the machine's memory holds, and hands each check execution to the next game that is free. It is one run with one result file, and it stops every game at its end. See [Parallel runs](parallel-runs.md).
+**Over several games at once.** With no session running, `run --setup <a singleplayer setup> --parallel <n>` starts up to `n` games of that setup, 2 to 8, as many as the machine's memory holds, and hands each check execution to the next game that is free. It is one run with one result file, and it stops every game at its end. Whether it ends sooner depends on the machine: see [Parallel runs](parallel-runs.md) before you rely on it.
 
 ## Choosing checks
 

@@ -27,7 +27,7 @@ On a machine or a day where a game takes about a minute to start, a parallel run
 1. **Start the other workers with `w1`, at a working set estimated from the setup's mods**, and stop the last ones started if `w1`'s working set at `ready` shows they do not fit. This is a change to `ENV-02`, which measures instead of guessing, and a game stopped during its start costs the machine memory while it runs.
 2. **Keep a game's working set by setup between runs**, in the project's `.shakedown` folder, and start every worker at once when a number is kept and the free memory holds it; the first run of a setup measures as it does now. M22 left this out ("Left out").
 3. **Find why a start took about 70 s** before changing anything: a spike that times `w1`'s start with Steam just started and with Steam running for an hour, on the same build.
-4. Leave it: the docs give the start time per game and say a suite of a few short checks gains little.
+4. Leave it: `docs/parallel-runs.md` warns that the gain depends on the machine, that a lower-powered PC may gain nothing, and that a short suite gains nothing.
 
 ## Recommendation
 
@@ -35,5 +35,5 @@ Option 3 first, as a bounded research round: if a cold Steam explains the slow s
 
 ## Acceptance criteria
 
-- Option 3: the start time of `w1` in `sp-cba`, measured five times with Steam just started and five times with Steam running for an hour, is in the research bundle, and `docs/parallel-runs.md` says what it found.
+- Option 3: the start time of `w1` in `sp-cba`, measured five times with Steam just started and five times with Steam running for an hour, is in the research bundle, and `docs/parallel-runs.md`'s warning says what it found, without numbers of one machine.
 - Option 2: a second `run --setup sp-cba --parallel 4` on the same machine starts every worker that fits at once, its lines say the number it used came from the earlier run, and the demo's 24 executions take under 60 % of one game's time with starts of about 70 s.
