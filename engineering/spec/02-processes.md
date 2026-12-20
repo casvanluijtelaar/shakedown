@@ -113,7 +113,7 @@ While a machine's mission restarts or its process is replaced, at level B or C, 
 ## **P-09** A crash: a process exits unasked
 
 1. **runner**: sees a game process of the session end without having asked it to (it waits on every process handle).
-2. **runner**: records the exit code and the wall-clock time of the exit, looks in that machine's profile folder for every `.mdmp` and `.bidmp` file written after the machine's process started, waiting up to 5 s for a file still being written, and copies each one into the active run's folder as `dumps/<machine>/<file>`, marks the machine `lost` with reason `exited`, and marks the session `broken`.
+2. **runner**: records the exit code and the wall-clock time of the exit, looks in that machine's profile folder for every `.mdmp` and `.bidmp` file written after the machine's process started, waiting up to 5 s for a file still being written, and copies each one into the active run's folder as `dumps/<machine>/<file>`, or `dumps/<worker>/<machine>/<file>` when the session is a worker of a parallel run (`RUN-08`), marks the machine `lost` with reason `exited`, and marks the session `broken`.
 3. **runner**: the check executing ends `invalid` / `machine-lost` naming the machine, its exit code and any dump; following checks of the run end `invalid` / `session-broken`, or are not run in a run with a repeat count above 1 (`P-05` step 2).
 4. On a dedicated session the other processes keep running until the session stops or a `game-restart` reload replaces every machine.
 
