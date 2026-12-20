@@ -2,6 +2,23 @@
 
 The changes of each release of Shakedown, newest first. release-please writes each entry from the commits since the release before, and a version's entry is also the notes of its GitHub release (DST-05).
 
+## [0.2.4](https://github.com/casvanluijtelaar/shakedown/compare/v0.2.3...v0.2.4) (2026-12-20)
+
+
+### Features
+
+* **runner:** run a singleplayer suite over several games at once (RUN-08, ENV-02, US-108) ([3853034](https://github.com/casvanluijtelaar/shakedown/commit/3853034a6df9bd33b6c05d0f9e4800f39e19af1f))
+
+
+### Bug Fixes
+
+* **runner:** copy a worker's crash dumps only to dumps/&lt;worker&gt;/&lt;machine&gt;/ (RUN-08, RES-04, US-109) ([2d82b48](https://github.com/casvanluijtelaar/shakedown/commit/2d82b48f169f95d2b15e4179dd4d12160b9ea375))
+
+
+### Documentation
+
+* **plan:** close M22 (CR-72, RUN-08, ENV-02, DEF-43) ([0fa1f9b](https://github.com/casvanluijtelaar/shakedown/commit/0fa1f9b283ecf4be4a47e5e9e5165865773a177a))
+
 ## [0.2.3](https://github.com/casvanluijtelaar/shakedown/compare/v0.2.2...v0.2.3) (2026-12-18)
 
 
