@@ -47,6 +47,9 @@
 
 With winget:
 
+> [!NOTE]
+> Coming soon: the winget package is still waiting for review.
+
 ```
 winget install casvanluijtelaar.Shakedown
 ```
