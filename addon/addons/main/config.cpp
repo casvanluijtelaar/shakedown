@@ -67,6 +67,7 @@ class CfgFunctions {
             class eventList {};
             class handOverShow {};
             class handOverClear {};
+            class handOverKey {};
         };
         // The check API (engineering/spec/contract/check-api.md).
         class api {
@@ -101,6 +102,7 @@ class CfgFunctions {
             class fail {};
             class invalid {};
             class handOver {};
+            class handOverToggle {};
         };
     };
 };

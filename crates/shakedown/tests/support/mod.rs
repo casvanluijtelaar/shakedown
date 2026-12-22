@@ -24,6 +24,15 @@ pub fn repo() -> PathBuf {
     PathBuf::from(p.to_string_lossy().trim_start_matches(r"\\?\"))
 }
 
+/// Copies the e2e project's `shakedown.local.toml`, this machine's folders (`CFG-03`), when there is
+/// one, into a project made from the e2e project's file.
+pub fn local_folders(dir: &Path) {
+    let local = repo().join("e2e").join("shakedown.local.toml");
+    if local.is_file() {
+        std::fs::copy(local, dir.join("shakedown.local.toml")).unwrap();
+    }
+}
+
 /// Runs `exe` in `dir` with extra environment; the exit code, stdout and stderr.
 pub fn run(exe: &Path, dir: &Path, env: &[(&str, &str)], args: &[&str]) -> (i32, String, String) {
     let out = Command::new(exe)

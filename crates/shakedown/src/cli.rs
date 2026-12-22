@@ -640,25 +640,31 @@ fn run(
     Ok(ops::exit_of(&result))
 }
 
-/// What a hand over gives the manual tester (`MAN-01`): the window to use, the numbered items, and
-/// the session that stays up with the command that ends it.
 fn print_handed_over(h: &Value) {
-    if !h.is_object() {
-        return;
+    if h.is_object() {
+        println!("{}", handed_over_text(h));
     }
+}
+
+/// What a hand over gives the manual tester (`MAN-01`): the window to use, the numbered items, the
+/// keys that hide the list on that window's screen (`MAN-02`), and the session that stays up with
+/// the command that ends it.
+fn handed_over_text(h: &Value) -> String {
     let machine = h["machine"].as_str().unwrap_or("?");
-    println!(
-        "Handed over to {machine} by {}. Look through {machine}'s window for:",
+    let mut text = format!(
+        "Handed over to {machine} by {}. Look through {machine}'s window for:\n",
         h["check_id"].as_str().unwrap_or("?")
     );
     for (i, item) in h["items"].as_array().into_iter().flatten().enumerate() {
-        println!("  {}. {}", i + 1, item.as_str().unwrap_or("?"));
+        text.push_str(&format!("  {}. {}\n", i + 1, item.as_str().unwrap_or("?")));
     }
-    println!(
-        "Session {} stays up for you. End it with `{}`.",
+    text.push_str(&format!(
+        "Ctrl+Shift+H in {machine}'s window hides the list, and shows it again.\n\
+         Session {} stays up for you. End it with `{}`.",
         h["session_id"].as_str().unwrap_or("?"),
         h["stop"].as_str().unwrap_or("shakedown session stop")
-    );
+    ));
+    text
 }
 
 /// A line per check with its summary over its repeats and the count of each outcome (`OUT-02`,
@@ -1038,5 +1044,31 @@ impl Out {
         } else {
             println!("{text}");
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// `US-111` 1, `MAN-02`: a hand over names the keys that hide the list, and the window to press
+    /// them in, after the items.
+    #[test]
+    fn us_111_man_02_a_hand_over_names_the_keys_after_the_items() {
+        let text = handed_over_text(&json!({
+            "check_id": "crate",
+            "machine": "p2",
+            "items": ["A crate.", "A tree."],
+            "session_id": "s-1",
+            "stop": "shakedown session stop"
+        }));
+        assert_eq!(
+            text,
+            "Handed over to p2 by crate. Look through p2's window for:\n  \
+             1. A crate.\n  \
+             2. A tree.\n\
+             Ctrl+Shift+H in p2's window hides the list, and shows it again.\n\
+             Session s-1 stays up for you. End it with `shakedown session stop`."
+        );
     }
 }

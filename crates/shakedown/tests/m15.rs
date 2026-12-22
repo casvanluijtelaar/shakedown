@@ -41,6 +41,7 @@ fn project(name: &str, checks: &[(&str, String)]) -> PathBuf {
         .unwrap()
         .replace(r"'..\target", &format!("'{}", repo().join("target").display()));
     std::fs::write(dir.join("shakedown.toml"), toml).unwrap();
+    support::local_folders(&dir);
     std::fs::copy(
         e2e.join(r"tests\handover\US-083-crate.sqf"),
         dir.join(r"tests\handover\US-083-crate.sqf"),
