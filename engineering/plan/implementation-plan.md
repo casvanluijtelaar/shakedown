@@ -99,7 +99,7 @@ Phase 2 is ordered by what use on arma-grappling-hook shows matters (PRD section
 | `SPK-24` | A research round ahead of any milestone that would build a hosted mode (rule 18); failed (research `38-player-hosted-start.md`) | No: no story promises a hosted session. H9 stays and `DEF-38` is closed as its first option. |
 | `SPK-25` | The plan round of M21, without writing to GitHub; passed (research `40-release-please.md`). The steps on GitHub are proven by M21's demo. | Yes: the release stays a tag the owner pushes (`DST-01`, `DST-02`), and `CR-71` is dropped. |
 | `SPK-26` | The plan round of M22; passed (research `41-spike-parallel-singleplayer.md`) | Yes: `CR-72` is dropped and a machine runs one singleplayer game at a time. |
-| `SPK-27` | M23, with the owner at the keyboard, before the addon's work | Yes: `MAN-02` is dropped and the list stays as `MAN-01` shows it. When only the combination is taken, the owner picks a free one and no promise changes. |
+| `SPK-27` | M23, with the owner at the keyboard, before the addon's work; passed with Ctrl+Shift+H (research `42-hiding-the-hand-over-list.md`) | Yes: `MAN-02` is dropped and the list stays as `MAN-01` shows it. When only the combination is taken, the owner picks a free one and no promise changes. |
 
 ## Which milestone completes each must requirement of the PRD
 
