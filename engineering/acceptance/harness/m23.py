@@ -306,8 +306,8 @@ def us111_full(ctx):
     for part, hidden, what in ((d, d["toggles"][0][1], "dedicated"), (s, s["hidden"][1], "singleplayer")):
         handed(ctx, part["first"]["result"], LONG, what)
         full = is_open(part["opened"], items, what)
-        # A line of the list is one unit of the GUI grid high (check-api.md), and each text height holds the same
-        # padding, so the list is higher than the hidden line, which is one line, by the lines of its items.
+        # A line of the list measures one unit of the GUI grid high, and each text height holds the same padding,
+        # so the list is higher than the hidden line, which is one line, by the lines of its items.
         _, _, sw, sh_ = part["opened"][1]
         unit = min(sw / sh_, 1.2) / 1.2 / 25
         lines = (full - the_one(hidden, f"{what}, hidden")[4]) / unit
