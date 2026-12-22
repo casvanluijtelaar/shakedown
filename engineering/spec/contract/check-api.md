@@ -258,15 +258,28 @@ A check sets up a situation for a person to judge by eye and hands it over (`MAN
 
 The list lies at the top centre of the screen, in the column the game's default HUD layout leaves free, so it covers none of the HUD the person uses to judge the situation, whatever its height. Arma 3 lays its HUD out in units of its GUI grid, anchored to the edges of the safe zone: a grid unit is `((safeZoneW / safeZoneH) min 1.2) / 40` wide and `(((safeZoneW / safeZoneH) min 1.2) / 1.2) / 25` high, so the layout holds at every aspect ratio and interface size. In the default layout the action menu and the communication menu stand in the left column, up to 6 units from the safe zone's left edge, and the vehicle info at the top left up to 10.5 units; the weapon info, the stamina bar, the stance and the hints stand in the right column, from 14.3 units left of its right edge. The list starts half a unit below the safe zone's top edge and spans the space between 11.5 units from the left edge and 15.3 units from the right edge, at most 24 units wide and centred in it, and grows downwards with its items. A layout the person changed in the game's options is not followed.
 
+The person hides the list to watch the situation behind it, and shows it again, with **Ctrl+Shift+H** in that client's game view (`MAN-02`). The list has two forms, and a hand over always opens in full:
+
+- **open**: the whole list. Its title line reads `Shakedown: look for` and then `Ctrl+Shift+H hides the list`.
+- **hidden**: one line at the list's top centre, which reads `Shakedown: look for`, the number of items, and `Ctrl+Shift+H shows them`, or `shows it` for one item. The rest of the screen is the game's.
+
+The letter is the name the game gives that key on that client, so it follows the keyboard's layout. A press changes the form once, however long the keys are held, and belongs to the list until H is let go. Every other key, H with other modifiers included, reaches the game and the mods, so the person plays the situation with the list hidden. The reset removes both forms and the key together, and so does the next hand over before it shows its own list, so with no list on the screen the combination reaches the game and the mods too. A mod under test that binds the same combination runs its own key as well.
+
+| Function | Arguments | Returns | Fails |
+|---|---|---|---|
+| `skd_fnc_handOverToggle` | `[]`, run on the game client through `exec` | The list's new form, `"open"` or `"hidden"`, or `"none"` when this machine shows no list; then it changes nothing. | Never. |
+
+`skd_fnc_handOverToggle` does what the combination does, for a test or an AI agent, which cannot press a key: `shakedown exec --machine p1 --code "[] call skd_fnc_handOverToggle"`. A check has no use for it, since its body ends at the hand over.
+
 A check that ends `pass` is **handed over**:
 
 - its execution in the result file carries `handed_over`, the machine and the items ([result-file.md](result-file.md));
 - the run ends after it: the checks after it in the run are not run, with reason `handed-over`;
-- `shakedown run` prints the machine whose window to use, the numbered items and the command that ends the session, and `run_result` returns them as `handed_over` ([cli.md](cli.md), [mcp-tools.md](mcp-tools.md));
+- `shakedown run` prints the machine whose window to use, the numbered items, the combination that hides the list and the command that ends the session, and `run_result` returns them as `handed_over` ([cli.md](cli.md), [mcp-tools.md](mcp-tools.md));
 - no reset follows, so the player stands where the check put it and every object the check made is there;
 - the session stays up and `ready`, also when the run started its own session with `--setup` (`RUN-04`); in `run --each-setup` that setup's session stays up and no further setup starts.
 
-The next `run`, `reset`, `reload` or `session stop` takes the session back as usual: the reset before the next check, or the `reset` command, removes the list from the screen with the rest of the check's state. A check that ends `fail` or `invalid` is not handed over; the run goes on with its reset as usual. In a parallel run (`RUN-08`) no session can stay up for a person, since every worker is stopped at the run's end: a check that calls `skd_fnc_handOver` there ends `fail` / `check-error`, saying a hand over needs a run without `--parallel`, and the run goes on.
+The next `run`, `reset`, `reload` or `session stop` takes the session back as usual: the reset before the next check, or the `reset` command, removes the list, in either form, and its key with the rest of the check's state. A check that ends `fail` or `invalid` is not handed over; the run goes on with its reset as usual. In a parallel run (`RUN-08`) no session can stay up for a person, since every worker is stopped at the run's end: a check that calls `skd_fnc_handOver` there ends `fail` / `check-error`, saying a hand over needs a run without `--parallel`, and the run goes on.
 
 ```sqf
 // @check US-083 The owner looks at the crate the fixture adds
