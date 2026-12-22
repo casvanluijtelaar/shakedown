@@ -1,7 +1,7 @@
 ---
 type: Documentation
 title: Handing over to a person
-description: How a check sets up a situation and hands it over to a person with skd_fnc_handOver, how to write the things to look for, what the person finds on screen and in the command's output, how the session stays up for them and is taken back, and what a hand over to a machine with no screen does.
+description: How a check sets up a situation and hands it over to a person with skd_fnc_handOver, how to write the things to look for, what the person finds on screen and in the command's output, how they hide the list to watch the game, how the session stays up for them and is taken back, and what a hand over to a machine with no screen does.
 status: draft
 ---
 
@@ -50,7 +50,7 @@ Write each item for a person who knows the game and not SQF: what they will see,
 
 When the check passes, it is **handed over**:
 
-- In the client's window, at the top centre, a box titled `Shakedown: look for` lists the items, numbered in the order given. The list is also written to that client's RPT.
+- In the client's window, at the top centre, a box titled `Shakedown: look for` lists the items, numbered in the order given, and names the keys that [hide it](#hiding-the-list). The list is also written to that client's RPT.
 - The player stands where the check put it, and everything the check created is there: no reset follows the check.
 - `shakedown run` prints the check's line with `handed over to p1`, the summary, and then:
 
@@ -62,6 +62,7 @@ Handed over to p1 by handover/US-083-crate. Look through p1's window for:
   1. An ammo crate stands 2 m in front of you.
   2. Looking at it, the action menu (mouse wheel) offers Open crate.
   3. You carry no first aid kit; opening the crate puts one in your inventory.
+Ctrl+Shift+H in p1's window hides the list, and shows it again.
 Session s-20261118-152104 stays up for you. End it with `shakedown session stop`.
 ```
 
@@ -72,6 +73,34 @@ The run ends with the check that handed over: the checks after it are listed as 
 ### Where the list stands
 
 The list stands in the column Arma 3's default HUD layout leaves free, between the vehicle info at the top left and the weapon info at the top right, so it covers neither the action menu and the communication menu on the left nor the weapon info, stance, stamina bar and hints on the right, at any aspect ratio or interface size. It starts half a GUI grid unit below the top of the safe zone, spans the space between 11.5 units from its left edge and 15.3 units from its right edge, at most 24 units wide and centred in it, and grows downwards with its items. A HUD layout changed in the game's options is not followed.
+
+### Hiding the list
+
+A long list covers the situation it describes. **Ctrl+Shift+H**, pressed in the client's window, hides it, and pressed again shows it. A hand over opens with the whole list, under a title line that names the keys:
+
+```
+Shakedown: look for  Ctrl+Shift+H hides the list
+1. An ammo crate stands 2 m in front of you.
+2. Looking at it, the action menu (mouse wheel) offers Open crate.
+3. You carry no first aid kit; opening the crate puts one in your inventory.
+```
+
+Hidden, one line stays at the same place, so the person always finds the keys:
+
+```
+Shakedown: look for  3 items, Ctrl+Shift+H shows them
+```
+
+With the list hidden the person plays as with no list: every other key goes to the game and the mods. Holding the keys down changes the list once. The letter in both lines is the name of that key on the client's keyboard.
+
+The game, CBA and ACE3 bind nothing to Ctrl+Shift+H. If the mod under test does, the press hides the list and runs the mod's key too.
+
+An AI agent or a test, which cannot press a key, does the same with `skd_fnc_handOverToggle` on the client. It returns the list's new form, `"open"` or `"hidden"`, or `"none"` when the client shows no list:
+
+```
+> shakedown exec --machine p1 --code "[] call skd_fnc_handOverToggle"
+p1  done  "hidden"  (0.016 s)
+```
 
 ## The session stays up
 
@@ -85,7 +114,7 @@ A game client's window renders only while the machine has a display, such as a c
 
 ## Taking the session back
 
-The next `run`, `reset`, `reload` or `session stop` takes the session back as usual. The reset before the next check, or `shakedown reset`, removes the list from the screen with the rest of the check's state. `shakedown session stop` ends the session.
+The next `run`, `reset`, `reload` or `session stop` takes the session back as usual. The reset before the next check, or `shakedown reset`, removes the list, open or hidden, and its keys with the rest of the check's state, so Ctrl+Shift+H is the game's and the mods' again. `shakedown session stop` ends the session.
 
 ## A hand over that is refused
 

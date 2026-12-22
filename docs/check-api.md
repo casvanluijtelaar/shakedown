@@ -218,6 +218,12 @@ See [Scenes, resets and cleanups](scenes-resets-and-cleanups.md#cleanups).
 ]] call skd_fnc_handOver;
 ```
 
+`skd_fnc_handOverToggle` is not for a check, whose body ends at the hand over. Run it on the game client with `shakedown exec` while the list is up:
+
+| Function | Arguments | Returns | Fails |
+|---|---|---|---|
+| `skd_fnc_handOverToggle` | `[]` | Hides the list or shows it again, as Ctrl+Shift+H does, and returns its new form, `"open"` or `"hidden"`, or `"none"` when this machine shows no list. | Never. |
+
 See [Handing over to a person](handing-over.md).
 
 ## Not in the API

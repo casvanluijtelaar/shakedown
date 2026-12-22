@@ -33,7 +33,7 @@ New to it? Read the quickstart, then the pages in order. Each page stands on its
 * [ACE interaction actions](ace-interaction.md) - How a check makes a player use a mod's ACE interaction action, on an object or on itself, by its path of action names, how to find the path, how it fails, and the ACE version it is pinned to.
 * [Recording the mod's events](recording-events.md) - How a check records a CBA event or an engine mission event on the machines it names, reads each with its arguments and clocks, and waits for one.
 * [Script errors, logs and evidence](script-errors-and-logs.md) - How a script error on any machine fails a check and is traced to its machine and step, how a check expects an error, each machine's log in the run folder and how to read it, and the evidence a check keeps.
-* [Handing over to a person](handing-over.md) - How a check sets up a situation and hands it over to a person with a list of what to look for, what they find on screen and in the output, and how the session stays up for them.
+* [Handing over to a person](handing-over.md) - How a check sets up a situation and hands it over to a person with a list of what to look for, what they find on screen and in the output, how they hide the list to watch the game, and how the session stays up for them.
 
 ## Running checks
 
