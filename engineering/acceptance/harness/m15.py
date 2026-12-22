@@ -512,10 +512,10 @@ HUD = {"grid_menu", "grid_comm", "grid_vehicle", "grid_weapon", "grid_stance", "
 
 def box_in_column(box, what):
     """Judges the box against MAN-01's place in grid units and against the default layout's HUD elements."""
-    hits, (sx, sy, sw, sh_), hud = box
-    assert len(hits) == 1, f"{what}: {len(hits)} controls on p1's displays start with 'Shakedown: look for': {hits}"
-    (x, y, w, h), parent, shown = hits[0]
-    assert shown, f"{what}: the box is not shown"
+    found, (sx, sy, sw, sh_), hud = box
+    hits = [c for c in found if c[2]]  # the list has two forms (MAN-02); the one on the screen is the shown one
+    assert len(hits) == 1, f"{what}: {len(hits)} shown controls on p1's displays start with 'Shakedown: look for': {found}"
+    (x, y, w, h), parent, _ = hits[0]
     assert parent == "No control", f"{what}: the box lies in a controls group {parent}; its position is relative"
     ar = min(sw / sh_, 1.2)
     gw, gh = ar / 40, ar / 1.2 / 25
