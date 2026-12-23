@@ -2,6 +2,18 @@
 
 The changes of each release of Shakedown, newest first. release-please writes each entry from the commits since the release before, and a version's entry is also the notes of its GitHub release (DST-05).
 
+## [0.2.5](https://github.com/casvanluijtelaar/shakedown/compare/v0.2.4...v0.2.5) (2026-12-23)
+
+
+### Features
+
+* **addon:** hide a hand over's list with Ctrl+Shift+H and show it again (MAN-02, US-111, US-112) ([ce81b64](https://github.com/casvanluijtelaar/shakedown/commit/ce81b649fbc34141f93b76ec84eb643331d78d07))
+
+
+### Documentation
+
+* **plan:** close M23 (CR-52, MAN-02, US-111, US-112) ([8e4f0e4](https://github.com/casvanluijtelaar/shakedown/commit/8e4f0e42629e0968bd75cc6ed531d97041fe1570))
+
 ## [0.2.4](https://github.com/casvanluijtelaar/shakedown/compare/v0.2.3...v0.2.4) (2026-12-20)
 
 
