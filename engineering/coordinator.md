@@ -141,3 +141,12 @@ Look for a worktree left behind, game or server processes from an interrupted ru
 - The owner asked on 2026-12-18 for a milestone that spikes release-please and automates the whole release from it: every push to `main` updates the release PR, and merging it creates and publishes everything. Every repository document is to ask for Conventional Commits. This milestone goes ahead of `FLT-01`.
 - The owner settled `Q-REL-01` on 2026-12-18: release-please runs with `GITHUB_TOKEN`, "fine for now". The M21 fix round writes it into the spec.
 - M21 is `complete` at 0.2.3, released by the owner's merge of #3; winget#487410 names 0.2.3. The owner closed criteria 1 to 4 and the demo on 2026-12-18 without `US-105` and `US-107` brought about on GitHub (report m21, "Next"). No milestone is planned after M21; `FLT-01` is next to plan.
+
+2026-12-23:
+
+- M23 is `in-progress`. `SPK-27` passed with Ctrl+Shift+H, the milestone is built, and its test round passed 8 of 8 and 21 earlier checks with no finding. Coverage marks `US-111` and `US-112` `partial`: `US-111` criteria 2 and 3 and `US-112` criteria 3 and 4 need the owner's key presses.
+- Next is the owner's demo (m23, "Demo"). The owner postponed it on 2026-12-23 before pressing a key; its session was stopped. From `e2e/`: `..\target\shakedown\shakedown.exe run --setup dedicated handover/US-111-long-list`, once more with the list hidden for `US-112` criterion 4, then `reset`, then `session stop`. After it, a developer round records what the owner saw and closes M23 with `Release-As: 0.2.5`.
+- Not tested: when the game loses focus (Alt+Tab, the Esc menu) while H is held, it may miss the release, and the next press would do nothing. Ask the owner to try it in the demo. If it fails, a developer round fixes or defers it before the close.
+- Candidate for `plan/deferred/`, for the owner to decide: ten items longer than two lines may run off the bottom of the screen.
+- The machine of this session has Arma 3 in `C:\SteamLibrary`. Its paths are in `e2e/shakedown.local.toml`, which git ignores. Rust 1.99.1 and the Visual Studio 2022 C++ build tools were installed on it with the owner's approval; its system Python lacks PyYAML, so the bundle check runs from a venv in the scratch folder. The `shakedown` on PATH is 0.2.1.
+- `origin/developer/m23` holds only a commit that `main` has. Deleting it is the owner's call.
