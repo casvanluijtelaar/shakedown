@@ -160,7 +160,7 @@ A feature story's failure stories land with it, except these, whose failure stor
 
 `CR-72` is planned in M22. No other `could` requirement is planned yet; its stories are written when a milestone takes it up. What arma-grappling-hook's plan shows today:
 
-- **`FLT-01` failure simulation** comes first, after M22: arma-grappling-hook promises that a climber who falls unconscious or dies is released (its `CLB-05`), that a rope whose holder crashes is freed (its `MP-02`) and that actions work after a respawn (its `CTL-03`), and its ACE milestone demos a climber knocked out by ACE. Lag and packet loss wait inside it until a check needs them.
+- **`FLT-01` failure simulation** comes first, after M23: arma-grappling-hook promises that a climber who falls unconscious or dies is released (its `CLB-05`), that a rope whose holder crashes is freed (its `MP-02`) and that actions work after a respawn (its `CTL-03`), and its ACE milestone demos a climber knocked out by ACE. Lag and packet loss wait inside it until a check needs them.
 - **`PRF-01` performance with `OUT-04` baseline** come next, before arma-grappling-hook's first release on a server: its M06 demo holds 20 ropes "at the frame rate of the same mission without ropes", a performance measure against a baseline, and its fall checks already compare against the game's own fall in the same check.
 - **`CHT-01`, `SHT-01`, `OUT-03` and `RSM-01` wait for use.** No check of the port asked for a cheating client, a screenshot, a proof that a check can fail, or a resumed run; `MAN-01` (M15) covers the owner's look, and the framework's own tests prove their checks can fail by hand.
 
