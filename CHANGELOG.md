@@ -2,6 +2,23 @@
 
 The changes of each release of Shakedown, newest first. release-please writes each entry from the commits since the release before, and a version's entry is also the notes of its GitHub release (DST-05).
 
+## [0.2.6](https://github.com/casvanluijtelaar/shakedown/compare/v0.2.5...v0.2.6) (2026-12-26)
+
+
+### Features
+
+* **cli:** start the game clients --sound names with their sound on (MAN-03, US-113, US-114) ([9b6d6c5](https://github.com/casvanluijtelaar/shakedown/commit/9b6d6c5702eb8f519e76c0cbe150ec16c6f5e36d))
+
+
+### Bug Fixes
+
+* **release:** wait for a shakedown.exe another program holds during an upgrade (DST-03, US-096) ([791ce5b](https://github.com/casvanluijtelaar/shakedown/commit/791ce5bed4a5ede5af0ee25cc17eef31e12c85c8))
+
+
+### Documentation
+
+* **plan:** close M24 (CR-52, MAN-03, US-113, US-114) ([50bfa15](https://github.com/casvanluijtelaar/shakedown/commit/50bfa15b64b30efef7409d1551ebe43f68d1a72b))
+
 ## [0.2.5](https://github.com/casvanluijtelaar/shakedown/compare/v0.2.4...v0.2.5) (2026-12-23)
 
 
