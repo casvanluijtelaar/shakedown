@@ -23,6 +23,8 @@ Each integration rule has an ID of the form `INT-<system>-nn`. Versions were loo
   | Headless client `hcN` | `arma3server_x64.exe` | `-client -connect=127.0.0.1 -port=<base port> -password=<session password> -profiles=<profile> -name=hcN -mod=<mods> -filePatching -debug` |
   | Game client `pN` | `arma3_x64.exe` | `-connect=127.0.0.1 -port=<base port> -password=<session password> -profiles=<profile> -name=pN -mod=<mods> -filePatching -debug -window -noPause -noPauseAudio -noSound -skipIntro -noSplash -world=empty` |
 
+  A game client named by `--sound`, singleplayer's `p1` included, starts without `-noSound` (`MAN-03`).
+
   No run uses `-noLogs`, `-showScriptErrors` or a copied executable. Each game client's window title is set to its machine name once its extension connects, so a person can tell the windows apart.
 
 - **INT-AR-03** The extension `shakedown_x64.dll` is built with `arma-rs`, sets `RVFeature_ContextNoDefaultCall` (it never needs the caller's Steam ID), and offers exactly these calls (`CR-10`; research `12-remote-execution.md`):
