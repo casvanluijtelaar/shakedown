@@ -106,6 +106,8 @@ Stop what runs from the install first: end each session with `shakedown session 
     2760  "C:\Users\<you>\AppData\Local\Programs\Shakedown\shakedown.exe" mcp
   ```
 
+  Windows itself or a virus scanner may have `shakedown.exe` open for a moment after it was started. The script waits for it, at most 10 s, and then ends with an error that names the file and says nothing was changed. Close what uses the file and run the line again.
+
 - **By hand**: unpack the new zip over the old folder, replacing its files.
 
 If you upgraded while a runner of the old version still ran, every command says the runner runs another version and names its process; see [Sessions and the runner](sessions-and-the-runner.md#a-command-cannot-reach-the-runner).

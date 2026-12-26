@@ -16,6 +16,8 @@
 $ShakedownZip = 'shakedown-windows-x64.zip'
 # The files of a release in the install folder, removed before the new ones are copied in.
 $ShakedownFiles = @('shakedown.exe', '@shakedown', 'LICENSE', 'THIRD-PARTY-LICENSES.txt')
+# The seconds the removal of one of them waits for another program to let go of it.
+$ShakedownRemoveWait = 10
 
 function Get-ShakedownSource([string]$Version, [string]$Download) {
     if ($Download) { return $Download.TrimEnd('/', '\') }
@@ -48,6 +50,29 @@ function Assert-ShakedownNotRunning([string]$Dir) {
             "then run the install again:`n$list`n" +
             "Stop a session with 'shakedown session stop'; its runner then exits by itself within 60 s. " +
             "End the AI agent sessions that run 'shakedown mcp'.")
+    }
+}
+
+# Removes a file or folder of the installed release, waiting while another program holds it. Windows'
+# telemetry service opens a shakedown.exe about 1 s after it was started, for up to 0.3 s and also
+# when it has ended by then, and a virus scanner may do the same; Windows then refuses the removal
+# with "Access to the path is denied". shakedown.exe is removed first, so while it is held nothing
+# has changed.
+function Remove-ShakedownFile([string]$Path) {
+    $clock = [Diagnostics.Stopwatch]::StartNew()
+    while (Test-Path -LiteralPath $Path) {
+        try {
+            Remove-Item -LiteralPath $Path -Recurse -Force -ErrorAction Stop
+        } catch {
+            if ($clock.Elapsed.TotalSeconds -ge $ShakedownRemoveWait) {
+                $state = 'the installed version is partly removed and does not work until you do'
+                if ((Split-Path -Leaf $Path) -eq 'shakedown.exe') { $state = 'nothing was changed' }
+                throw ("$Path could not be removed for $ShakedownRemoveWait s, because another program has it " +
+                    "open or you may not delete it. Close what uses it and run the install again; ${state}: " +
+                    $_.Exception.Message)
+            }
+            Start-Sleep -Milliseconds 100
+        }
     }
 }
 
@@ -130,8 +155,7 @@ function Install-Shakedown {
         Assert-ShakedownNotRunning $InstallDir
         New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
         foreach ($name in $ShakedownFiles) {
-            $old = Join-Path $InstallDir $name
-            if (Test-Path -LiteralPath $old) { Remove-Item -LiteralPath $old -Recurse -Force }
+            Remove-ShakedownFile (Join-Path $InstallDir $name)
         }
         Get-ChildItem -LiteralPath $staged | Copy-Item -Destination $InstallDir -Recurse -Force
         Add-ShakedownToUserPath $InstallDir

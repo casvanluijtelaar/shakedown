@@ -53,6 +53,17 @@ function New-Release([string]$Name, [string]$Marker) {
     $release
 }
 
+# Opens a file and maps it into memory, as the programs do that read a shakedown.exe after it was
+# started: Windows refuses to remove it until Close-Held.
+function Open-Held([string]$Path) {
+    $share = [IO.FileShare]::ReadWrite -bor [IO.FileShare]::Delete
+    $stream = New-Object IO.FileStream $Path, ([IO.FileMode]::Open), ([IO.FileAccess]::Read), $share
+    $read = [IO.MemoryMappedFiles.MemoryMappedFileAccess]::Read
+    $map = [IO.MemoryMappedFiles.MemoryMappedFile]::CreateFromFile($stream, [NullString]::Value, 0, $read, $null, [IO.HandleInheritability]::None, $false)
+    $script:held = @($map.CreateViewAccessor(0, 0, $read), $map, $stream)
+}
+function Close-Held { foreach ($part in $script:held) { $part.Dispose() }; $script:held = @() }
+
 function Get-Marker([string]$Dir) { (Get-Content -LiteralPath "$Dir\LICENSE" -Raw).Trim() }
 
 try {
@@ -118,6 +129,31 @@ try {
     $refusal = Refusal { Install-Shakedown -Download $new -InstallDir $dir }
     Check 'US-096 running again upgrades' ($null -eq $refusal -and (Get-Marker $dir) -eq 'new') $refusal
     Check 'US-096 the folder is added to PATH by the PATH step, which adds it once' ($script:PathAdded.Count -eq 2 -and $script:PathAdded[1] -eq $script:PathAdded[0])
+
+    # DST-03, US-096: another program holds the installed shakedown.exe when the upgrade removes it.
+    $exe = "$dir\shakedown.exe"
+    Open-Held $exe
+    try {
+        $refusal = Refusal { Remove-Item -LiteralPath $exe -Force }
+        Check 'DST-03 Windows refuses to remove a held shakedown.exe' ($refusal -and (Test-Path $exe)) $refusal
+        $wait = $ShakedownRemoveWait
+        $ShakedownRemoveWait = 1
+        $refusal = Refusal { Install-Shakedown -Download $old -InstallDir $dir }
+        $ShakedownRemoveWait = $wait
+        Check 'DST-03 US-096 an upgrade whose shakedown.exe stays held is refused naming the file' ($refusal -and $refusal.Contains("$exe could not be removed for 1 s") -and $refusal.Contains('nothing was changed')) $refusal
+        Check 'DST-03 US-096 the install and PATH are unchanged' ((Get-Marker $dir) -eq 'new' -and (Test-Path $exe) -and (Test-Path "$dir\@shakedown\shakedown_x64.dll") -and $script:PathAdded.Count -eq 2)
+
+        # Lets go of the file at the installer's first wait, so the test itself waits for no time.
+        $script:waits = 0
+        function Start-Sleep { $script:waits++; Close-Held }
+        $refusal = Refusal { Install-Shakedown -Download $old -InstallDir $dir }
+        Remove-Item Function:\Start-Sleep
+        Check 'DST-03 US-096 an upgrade waits until shakedown.exe is let go of' ($null -eq $refusal -and $script:waits -eq 1 -and (Get-Marker $dir) -eq 'old') "$($script:waits) waits $refusal"
+        $version = & $exe version
+        Check 'DST-03 US-096 the upgraded shakedown runs' ($version -match '^shakedown \d') $version
+    } finally {
+        Close-Held
+    }
 } finally {
     Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue
 }
