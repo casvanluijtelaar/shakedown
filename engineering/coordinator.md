@@ -18,7 +18,7 @@ The project is MVP first (`CLAUDE.md`, "How this project runs"). The loop serves
 4. **Verify.** Start a fresh test developer to verify every new `addressed` entry and add `verified` entries. A finding that does not hold becomes a new finding that links to the old one.
 5. Repeat 3 and 4 until every finding is verified and every story in the milestone has a passing check.
 6. **The owner looks.** When the milestone's exit criteria include something only a person can judge in the game, hand it to the owner: the command that sets up the situation and what to look for. A framework developer round records what the owner saw.
-7. **Close.** A small framework developer round runs the milestone's repeated-demo test if its exit criteria have one, sets the milestone's `state` to `complete`, writes `docs/milestones/mNN.md`, gives its closing commit the footer `Release-As: <version>` if the milestone has a `version`, so the release pull request names it, and tags nothing: the owner releases by merging that pull request (`DST-06`), and names the next milestone. Report that `main` is ready to push.
+7. **Close.** A small framework developer round runs the milestone's repeated-demo test if its exit criteria have one, sets the milestone's `state` to `complete`, writes `engineering/plan/reports/mNN.md`, gives its closing commit the footer `Release-As: <version>` if the milestone has a `version`, so the release pull request names it, and tags nothing: the owner releases by merging that pull request (`DST-06`), and names the next milestone. Report that `main` is ready to push.
 
 A phase closes when the full acceptance suite is green on a local Windows machine and the GitHub Actions gates are green on `main`. There is no CI run of the game.
 
@@ -144,9 +144,14 @@ Look for a worktree left behind, game or server processes from an interrupted ru
 
 2026-12-23:
 
-- M23 is `in-progress`. `SPK-27` passed with Ctrl+Shift+H, the milestone is built, and its test round passed 8 of 8 and 21 earlier checks with no finding. Coverage marks `US-111` and `US-112` `partial`: `US-111` criteria 2 and 3 and `US-112` criteria 3 and 4 need the owner's key presses.
-- Next is the owner's demo (m23, "Demo"). The owner postponed it on 2026-12-23 before pressing a key; its session was stopped. From `e2e/`: `..\target\shakedown\shakedown.exe run --setup dedicated handover/US-111-long-list`, once more with the list hidden for `US-112` criterion 4, then `reset`, then `session stop`. After it, a developer round records what the owner saw and closes M23 with `Release-As: 0.2.5`.
-- Not tested: when the game loses focus (Alt+Tab, the Esc menu) while H is held, it may miss the release, and the next press would do nothing. Ask the owner to try it in the demo. If it fails, a developer round fixes or defers it before the close.
+- M23 is `complete` at 0.2.5, released by the owner's merge of #5. The owner ran the demo and approved it without an account of its steps (report m23, "The demo").
 - Candidate for `plan/deferred/`, for the owner to decide: ten items longer than two lines may run off the bottom of the screen.
 - The machine of this session has Arma 3 in `C:\SteamLibrary`. Its paths are in `e2e/shakedown.local.toml`, which git ignores. Rust 1.99.1 and the Visual Studio 2022 C++ build tools were installed on it with the owner's approval; its system Python lacks PyYAML, so the bundle check runs from a venv in the scratch folder. The `shakedown` on PATH is 0.2.1.
 - `origin/developer/m23` holds only a commit that `main` has. Deleting it is the owner's call.
+
+2026-12-26:
+
+- M24 is `complete` at 0.2.6 (50bfa15): its test round passed 10 of 10 and 30 earlier checks with no finding, and the owner ran the demo. The owner had the plan commit f3de4dc pushed; the commits after it wait for the owner's word. No milestone is planned after M24; `FLT-01` is next to plan.
+- `US-066` and `US-067` did not finish in the M24 round: their five games left 0.4 GB of this machine's 16 GB free. Whether to run them on a machine with more memory is the owner's call.
+- For the owner to decide, fix, defer or leave, none with a deferred concept: `tools/test_install.ps1`'s `US-096 running again upgrades` fails now and then on this machine with access denied on `shakedown.exe` (report m24, "The gates"; the same test runs in the gates on GitHub); `p1` reads `autotest.cfg` from its previous start's folder after a singleplayer game restart; the agent tools' refusals use the command line's words.
+- A plan the owner leaves uncommitted in the main checkout is committed by the build round as its first step, since a worktree and a merge both need it.
