@@ -53,11 +53,16 @@ function New-Release([string]$Name, [string]$Marker) {
     $release
 }
 
-# Opens a file and maps it into memory, as the programs do that read a shakedown.exe after it was
-# started: Windows refuses to remove it until Close-Held.
-function Open-Held([string]$Path) {
-    $share = [IO.FileShare]::ReadWrite -bor [IO.FileShare]::Delete
+# Holds a file until Close-Held. A handle that does not share deletion makes every Windows refuse to
+# open the file for removal. With -Mapped the handle shares deletion and the file is mapped into
+# memory, as Windows' telemetry service holds a shakedown.exe: Windows 10 refuses the removal, and
+# Windows Server 2025 removes the file.
+function Open-Held([string]$Path, [switch]$Mapped) {
+    $share = [IO.FileShare]::ReadWrite
+    if ($Mapped) { $share = $share -bor [IO.FileShare]::Delete }
     $stream = New-Object IO.FileStream $Path, ([IO.FileMode]::Open), ([IO.FileAccess]::Read), $share
+    $script:held = @($stream)
+    if (-not $Mapped) { return }
     $read = [IO.MemoryMappedFiles.MemoryMappedFileAccess]::Read
     $map = [IO.MemoryMappedFiles.MemoryMappedFile]::CreateFromFile($stream, [NullString]::Value, 0, $read, $null, [IO.HandleInheritability]::None, $false)
     $script:held = @($map.CreateViewAccessor(0, 0, $read), $map, $stream)
@@ -147,11 +152,24 @@ try {
         $script:waits = 0
         function Start-Sleep { $script:waits++; Close-Held }
         $refusal = Refusal { Install-Shakedown -Download $old -InstallDir $dir }
-        Remove-Item Function:\Start-Sleep
-        Check 'DST-03 US-096 an upgrade waits until shakedown.exe is let go of' ($null -eq $refusal -and $script:waits -eq 1 -and (Get-Marker $dir) -eq 'old') "$($script:waits) waits $refusal"
+        Check 'DST-03 US-096 an upgrade waits until shakedown.exe is let go of' ($null -eq $refusal -and $script:waits -gt 0 -and (Get-Marker $dir) -eq 'old') "$($script:waits) waits $refusal"
         $version = & $exe version
         Check 'DST-03 US-096 the upgraded shakedown runs' ($version -match '^shakedown \d') $version
+
+        # The same with a mapped file: whether this Windows refuses to remove one is read from a copy.
+        $probe = Join-Path $tmp 'probe.exe'
+        Copy-Item -LiteralPath $exe -Destination $probe
+        Open-Held $probe -Mapped
+        $denied = Refusal { Remove-Item -LiteralPath $probe -Force }
+        Close-Held
+        $kind = 'removes'
+        if ($denied) { $kind = 'refuses to remove' }
+        Open-Held $exe -Mapped
+        $script:waits = 0
+        $refusal = Refusal { Install-Shakedown -Download $new -InstallDir $dir }
+        Check "DST-03 US-096 an upgrade replaces a mapped shakedown.exe, which this Windows $kind" ($null -eq $refusal -and ($script:waits -gt 0) -eq [bool]$denied -and (Get-Marker $dir) -eq 'new') "$($script:waits) waits $refusal"
     } finally {
+        Remove-Item Function:\Start-Sleep -ErrorAction SilentlyContinue
         Close-Held
     }
 } finally {

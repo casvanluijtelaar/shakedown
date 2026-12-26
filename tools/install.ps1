@@ -55,9 +55,9 @@ function Assert-ShakedownNotRunning([string]$Dir) {
 
 # Removes a file or folder of the installed release, waiting while another program holds it. Windows'
 # telemetry service opens a shakedown.exe about 1 s after it was started, for up to 0.3 s and also
-# when it has ended by then, and a virus scanner may do the same; Windows then refuses the removal
-# with "Access to the path is denied". shakedown.exe is removed first, so while it is held nothing
-# has changed.
+# when it has ended by then, and Windows 10 then refuses the removal with "Access to the path is
+# denied". A program that opens the file without sharing its deletion, as a virus scanner may, makes
+# every Windows refuse it. shakedown.exe is removed first, so while it is held nothing has changed.
 function Remove-ShakedownFile([string]$Path) {
     $clock = [Diagnostics.Stopwatch]::StartNew()
     while (Test-Path -LiteralPath $Path) {
