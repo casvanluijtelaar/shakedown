@@ -43,7 +43,62 @@ pub fn spec(project: &config::Project, name: &str) -> Result<SetupSpec, CliError
         base_port_file: project.base_port_file,
         project: project.root.clone(),
         lib: project.lib.clone(),
+        sound: Vec::new(),
     })
+}
+
+/// The spec of a session that starts with the sound of the game clients `sound` on (`MAN-03`). A
+/// machine that is not a game client of the setup is refused, naming those that are, the late
+/// ones included.
+pub fn spec_with_sound(project: &config::Project, name: &str, sound: &[String]) -> Result<SetupSpec, CliError> {
+    let mut spec = spec(project, name)?;
+    // In singleplayer `clients` is 1 and `late` is 0: p1 alone.
+    let clients: Vec<String> = (1..=spec.setup.clients + spec.setup.late)
+        .map(|n| format!("p{n}"))
+        .collect();
+    if let Some(wrong) = sound.iter().find(|m| !clients.contains(m)) {
+        return Err(CliError::wrong(format!(
+            "--sound names \"{wrong}\", which is not a game client of setup {name}, so it has no sound to turn on. Give one of the setup's game clients: {}.",
+            clients.join(", ")
+        ))
+        .tag("bad-arguments"));
+    }
+    spec.sound = sound.to_vec();
+    Ok(spec)
+}
+
+/// `--sound` on a run over every setup or over parallel workers is refused (`MAN-03`).
+pub fn refuse_sound_options(sound: &[String], each_setup: bool, parallel: bool) -> Result<(), CliError> {
+    let why = match (sound.is_empty(), each_setup, parallel) {
+        (true, ..) | (_, false, false) => return Ok(()),
+        (_, true, _) => {
+            "--sound does not go with --each-setup: the setups it runs do not all have the same game clients. Give --setup <name> in place of --each-setup, or leave --sound out."
+        }
+        (_, _, true) => {
+            "--sound does not go with --parallel: a parallel run hands nothing over to a person who could listen. Leave --parallel out, or leave --sound out."
+        }
+    };
+    Err(CliError::wrong(why).tag("bad-arguments"))
+}
+
+/// `--sound` on a run that starts no session is refused (`MAN-03`): while the session `running`
+/// runs, whatever its setup and its sound, and with none running and no setup to start one of.
+pub fn refuse_sound_without_start(sound: &[String], running: &Value, setup_given: bool) -> Result<(), CliError> {
+    if sound.is_empty() || (running.is_null() && setup_given) {
+        return Ok(());
+    }
+    if running.is_null() {
+        return Err(CliError::wrong(
+            "--sound is chosen when a session starts, and without --setup this run starts none. Give --setup <name>, or leave --sound out.",
+        )
+        .tag("bad-arguments"));
+    }
+    Err(CliError::not_now(format!(
+        "Session {} of setup {} runs, and sound is chosen when a session starts: a running game cannot turn its sound on. Stop the session with `shakedown session stop` and start it again with --sound, or leave --sound out.",
+        running["id"].as_str().unwrap_or("?"),
+        running["setup"].as_str().unwrap_or("?")
+    ))
+    .tag("session-exists"))
 }
 
 /// A `no-session` refusal names the command that starts a session and the setups the project
@@ -509,5 +564,26 @@ mod tests {
         assert_eq!(whole["runs"].as_array().unwrap().len(), 2);
         assert_eq!(whole["result_file"], Value::Null);
         assert_eq!([exit_of(&pass), exit_of(&failed)], [0, 2]);
+    }
+
+    /// `US-114` 2 to 4, `MAN-03`: `--sound` on a run is refused `session-exists` while a session
+    /// runs, with or without `--setup`, and `bad-arguments` with neither a session nor `--setup`;
+    /// it is taken with `--setup` and no session, and a run without it is never refused.
+    #[test]
+    fn us_114_man_03_sound_on_a_run_that_starts_no_session_is_refused() {
+        let p1 = ["p1".to_string()];
+        let running = json!({"id": "s-1", "setup": "ded", "state": "ready"});
+        for setup_given in [true, false] {
+            let e = refuse_sound_without_start(&p1, &running, setup_given).unwrap_err();
+            assert_eq!((e.code, e.tag.as_deref()), (4, Some("session-exists")));
+            assert!(e.message.contains("sound is chosen when a session starts"), "{e}");
+            assert!(e.message.contains("`shakedown session stop`"), "{e}");
+            assert!(refuse_sound_without_start(&[], &running, setup_given).is_ok());
+            assert!(refuse_sound_without_start(&[], &Value::Null, setup_given).is_ok());
+        }
+        let e = refuse_sound_without_start(&p1, &Value::Null, false).unwrap_err();
+        assert_eq!((e.code, e.tag.as_deref()), (3, Some("bad-arguments")));
+        assert!(e.message.contains("without --setup this run starts none"), "{e}");
+        assert!(refuse_sound_without_start(&p1, &Value::Null, true).is_ok());
     }
 }

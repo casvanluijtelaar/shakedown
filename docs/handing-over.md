@@ -1,7 +1,7 @@
 ---
 type: Documentation
 title: Handing over to a person
-description: How a check sets up a situation and hands it over to a person with skd_fnc_handOver, how to write the things to look for, what the person finds on screen and in the command's output, how they hide the list to watch the game, how the session stays up for them and is taken back, and what a hand over to a machine with no screen does.
+description: How a check sets up a situation and hands it over to a person with skd_fnc_handOver, how to write the things to look for, what the person finds on screen and in the command's output, how they hide the list to watch the game, how they hear the game through a chosen client, how the session stays up for them and is taken back, and what a hand over to a machine with no screen does.
 status: draft
 ---
 
@@ -101,6 +101,28 @@ An AI agent or a test, which cannot press a key, does the same with `skd_fnc_han
 > shakedown exec --machine p1 --code "[] call skd_fnc_handOverToggle"
 p1  done  "hidden"  (0.016 s)
 ```
+
+## Hearing a client
+
+Every game client starts silent, so an unattended run makes no sound. To judge a sound, name the client to hear with `--sound` when the session starts:
+
+```
+shakedown run --setup dedicated --sound p2 handover/US-113-engine
+```
+
+`p2`'s game is then heard as `p2`'s player hears it, from where that player stands, also while another window has the focus. Every other client stays silent. `session start --setup <name>` takes `--sound` the same way, and so do the agent tools `session_start` and `run_start`, as `"sound": ["p2"]`. In singleplayer, `--sound p1` turns the game's sound on.
+
+Name only the client you judge. Every client plays on the same speakers, so with two of them on, what one hears lies over what the other hears, and a sound that has faded out for `p2` can still be loud beside `p1`. `--sound` can be given once per client, for the case where you do want both.
+
+The choice holds until the session stops: the client has its sound on again after it leaves and joins again, and after a reload that restarts the game, and a late client that `--sound` names has it on when it joins.
+
+`--sound` is refused at once, before any game starts, where it cannot be given:
+
+| Asked | Exit code | What to do |
+|---|---|---|
+| `--sound` naming `server`, a headless client or a machine the setup does not have | 3 | Name one of the setup's game clients, which the message lists. |
+| `run --sound` with `--each-setup` or `--parallel`, or without `--setup` when no session runs | 3 | Give `--setup <name>` alone. |
+| `run --sound` while a session runs, whatever its setup and the clients it started with sound | 4 | A running game cannot turn its sound on. End the session with `shakedown session stop` and start it again with `--sound`. |
 
 ## The session stays up
 

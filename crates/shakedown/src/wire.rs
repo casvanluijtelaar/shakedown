@@ -28,6 +28,9 @@ pub struct SetupSpec {
     pub project: PathBuf,
     #[serde(default)]
     pub lib: PathBuf,
+    /// The game clients that start with their sound on (`MAN-03`); every other one is silent.
+    #[serde(default)]
+    pub sound: Vec<String>,
 }
 
 /// The `rebuild` commands of the project's mods, read fresh from the project file, and the folder

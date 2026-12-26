@@ -1367,7 +1367,6 @@ impl Session {
             })
             .chain(std::iter::once(addon.display().to_string()))
             .collect();
-        let port = self.spec.base_port.to_string();
         for name in names {
             let (kind, profile, password) = {
                 let inner = self.inner.lock().unwrap();
@@ -1379,76 +1378,17 @@ impl Session {
                 (m.kind, m.profile.clone(), self.password())
             };
             std::fs::create_dir_all(&profile).map_err(|e| format!("cannot create {}: {e}", profile.display()))?;
-            let common = [
-                format!("-profiles={}", profile.display()),
-                format!("-name={name}"),
-                format!("-mod={}", mods.join(";")),
-                "-filePatching".into(),
-                "-debug".into(),
-            ];
-            let window = [
-                "-window",
-                "-noPause",
-                "-noPauseAudio",
-                "-noSound",
-                "-skipIntro",
-                "-noSplash",
-                "-world=empty",
-            ]
-            .map(String::from);
-            let (exe, args): (PathBuf, Vec<String>) = match (dedicated, kind) {
-                (false, _) => (
-                    win::game_exe(&self.spec.game),
-                    std::iter::once(format!(
-                        "-autotest={}",
-                        self.autotest
-                            .clone()
-                            .unwrap_or_else(|| profile.join("autotest.cfg"))
-                            .display()
-                    ))
-                    .chain(common.iter().cloned())
-                    .chain(window.iter().cloned())
-                    .collect(),
-                ),
-                (true, "server") => (
-                    win::server_exe(&self.spec.game),
-                    [
-                        format!("-port={port}"),
-                        format!("-config={}", self.folder.join("server.cfg").display()),
-                    ]
-                    .into_iter()
-                    .chain(common.iter().cloned())
-                    .chain([
-                        "-autoInit".to_string(),
-                        format!("-pid={}", profile.join("server.pid").display()),
-                    ])
-                    .collect(),
-                ),
-                (true, "headless") => (
-                    win::server_exe(&self.spec.game),
-                    [
-                        "-client".to_string(),
-                        "-connect=127.0.0.1".into(),
-                        format!("-port={port}"),
-                        format!("-password={password}"),
-                    ]
-                    .into_iter()
-                    .chain(common.iter().cloned())
-                    .collect(),
-                ),
-                (true, _) => (
-                    win::game_exe(&self.spec.game),
-                    [
-                        "-connect=127.0.0.1".to_string(),
-                        format!("-port={port}"),
-                        format!("-password={password}"),
-                    ]
-                    .into_iter()
-                    .chain(common.iter().cloned())
-                    .chain(window.iter().cloned())
-                    .collect(),
-                ),
-            };
+            let (exe, args) = options(
+                &self.spec,
+                (name, kind),
+                &Launch {
+                    profile: &profile,
+                    folder: &self.folder,
+                    mods: &mods.join(";"),
+                    password: &password,
+                    autotest: self.autotest.as_deref(),
+                },
+            );
             let env = vec![
                 (ENV_RUNNER.to_string(), format!("127.0.0.1:{}", runner.port)),
                 (ENV_SESSION.to_string(), self.id.clone()),
@@ -1483,6 +1423,76 @@ impl Session {
     fn command_password(&self) -> String {
         self.command_password.clone()
     }
+}
+
+/// What a machine's launch options need beside its session's spec.
+struct Launch<'a> {
+    profile: &'a Path,
+    /// The session's folder.
+    folder: &'a Path,
+    /// The value of `-mod`.
+    mods: &'a str,
+    password: &'a str,
+    /// Singleplayer's list of missions, once a mission restart gave it another than its profile's.
+    autotest: Option<&'a Path>,
+}
+
+/// The executable and the options of a machine (`INT-AR-02`). A game client starts silent, unless
+/// the session's spec names it for its sound (`MAN-03`).
+fn options(spec: &SetupSpec, (name, kind): (&str, &str), at: &Launch) -> (PathBuf, Vec<String>) {
+    let profile = at.profile;
+    let first = match (spec.setup.mode, kind) {
+        (Mode::Singleplayer, _) => vec![format!(
+            "-autotest={}",
+            at.autotest
+                .map_or_else(|| profile.join("autotest.cfg"), Path::to_path_buf)
+                .display()
+        )],
+        (_, "server") => vec![
+            format!("-port={}", spec.base_port),
+            format!("-config={}", at.folder.join("server.cfg").display()),
+        ],
+        _ => {
+            let connect = [
+                "-connect=127.0.0.1".to_string(),
+                format!("-port={}", spec.base_port),
+                format!("-password={}", at.password),
+            ];
+            (kind == "headless")
+                .then(|| "-client".to_string())
+                .into_iter()
+                .chain(connect)
+                .collect()
+        }
+    };
+    let common = [
+        format!("-profiles={}", profile.display()),
+        format!("-name={name}"),
+        format!("-mod={}", at.mods),
+        "-filePatching".into(),
+        "-debug".into(),
+    ];
+    let last: Vec<String> = match kind {
+        "server" => vec![
+            "-autoInit".into(),
+            format!("-pid={}", profile.join("server.pid").display()),
+        ],
+        "headless" => Vec::new(),
+        _ => {
+            let silent = !spec.sound.iter().any(|m| m == name);
+            ["-window", "-noPause", "-noPauseAudio"]
+                .into_iter()
+                .chain(silent.then_some("-noSound"))
+                .chain(["-skipIntro", "-noSplash", "-world=empty"])
+                .map(String::from)
+                .collect()
+        }
+    };
+    let exe = match kind {
+        "client" => win::game_exe(&spec.game),
+        _ => win::server_exe(&spec.game),
+    };
+    (exe, first.into_iter().chain(common).chain(last).collect())
 }
 
 /// Starts a session of a setup and returns it once it is `ready` or `failed` (`P-02`, `SES-01`).
@@ -2849,6 +2859,84 @@ fn shell(command: &str) -> std::process::Command {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The options of the machine `name` of a session whose clients `sound` are heard.
+    fn options_of(mode: Mode, sound: &[&str], (name, kind): (&str, &str)) -> (String, Vec<String>) {
+        let spec = SetupSpec {
+            setup: crate::config::Setup {
+                name: "s".into(),
+                mode,
+                clients: 2,
+                headless: 1,
+                late: 1,
+                mods: vec![],
+                world: "VR".into(),
+                spawn: [100.0, 100.0],
+                start_timeout: 180,
+            },
+            game: "game".into(),
+            game_file: crate::config::ProjectFile::Local,
+            mods: vec![],
+            base_port: 2402,
+            base_port_file: crate::config::ProjectFile::Local,
+            project: PathBuf::new(),
+            lib: PathBuf::new(),
+            sound: sound.iter().map(|m| m.to_string()).collect(),
+        };
+        let launch = Launch {
+            profile: Path::new("prof"),
+            folder: Path::new("folder"),
+            mods: "@a;@b",
+            password: "pw",
+            autotest: None,
+        };
+        let (exe, args) = options(&spec, (name, kind), &launch);
+        (exe.file_name().unwrap().to_string_lossy().to_string(), args)
+    }
+
+    /// `US-113` 1, 3 and 4, `MAN-03`, `INT-AR-02`: with no client named every game client starts
+    /// with the options of `INT-AR-02`, `-noSound` among them; a client named, a late one too, has
+    /// the same options without `-noSound`, and no other machine's options change.
+    #[test]
+    fn us_113_man_03_int_ar_02_only_the_clients_named_start_without_no_sound() {
+        let connect = "-connect=127.0.0.1 -port=2402 -password=pw";
+        let common = "-mod=@a;@b -filePatching -debug";
+        let window = "-window -noPause -noPauseAudio -noSound -skipIntro -noSplash -world=empty";
+        let p1 = ("p1", "client");
+        let (exe, args) = options_of(Mode::Singleplayer, &[], p1);
+        assert_eq!(exe, "arma3_x64.exe");
+        let autotest = format!("-autotest={}", Path::new("prof").join("autotest.cfg").display());
+        assert_eq!(
+            args.join(" "),
+            format!("{autotest} -profiles=prof -name=p1 {common} {window}")
+        );
+        let heard = |args: &[String]| -> Vec<String> { args.iter().filter(|a| *a != "-noSound").cloned().collect() };
+        assert_eq!(options_of(Mode::Singleplayer, &["p1"], p1).1, heard(&args));
+
+        for (name, kind) in [
+            ("server", "server"),
+            ("p1", "client"),
+            ("p2", "client"),
+            ("p3", "client"),
+            ("hc1", "headless"),
+        ] {
+            let (exe, silent) = options_of(Mode::Dedicated, &[], (name, kind));
+            let expected = match kind {
+                "server" => format!(
+                    "-port=2402 -config={} -profiles=prof -name=server {common} -autoInit -pid={}",
+                    Path::new("folder").join("server.cfg").display(),
+                    Path::new("prof").join("server.pid").display()
+                ),
+                "headless" => format!("-client {connect} -profiles=prof -name=hc1 {common}"),
+                _ => format!("{connect} -profiles=prof -name={name} {common} {window}"),
+            };
+            assert_eq!(silent.join(" "), expected);
+            assert_eq!(exe == "arma3_x64.exe", kind == "client", "{name}: {exe}");
+            let with = options_of(Mode::Dedicated, &["p2", "p3"], (name, kind)).1;
+            let named = ["p2", "p3"].contains(&name);
+            assert_eq!(with, if named { heard(&silent) } else { silent }, "{name}");
+        }
+    }
 
     /// Heartbeats one second apart from `tick` 100, each advancing mission time by `rate` of real
     /// time and the frame by 60.

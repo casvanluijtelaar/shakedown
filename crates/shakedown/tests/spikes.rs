@@ -32,6 +32,7 @@ async fn start() -> (std::sync::Arc<Runner>, std::sync::Arc<session::Session>) {
         base_port_file: project.base_port_file,
         project: project.root.clone(),
         lib: project.lib.clone(),
+        sound: Vec::new(),
     };
     let addon = std::fs::canonicalize(repo().join("target").join("shakedown").join("@shakedown")).unwrap();
     let addon = PathBuf::from(addon.to_string_lossy().trim_start_matches(r"\\?\"));

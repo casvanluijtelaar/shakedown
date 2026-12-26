@@ -57,6 +57,7 @@ async fn spk_01_spk_03_dedicated_server_client_headless() {
         base_port_file: project.base_port_file,
         project: project.root.clone(),
         lib: project.lib.clone(),
+        sound: Vec::new(),
     };
     let addon = plain(repo().join("target").join("shakedown").join("@shakedown"));
     let runner = Runner::bind(addon, None).await.unwrap();

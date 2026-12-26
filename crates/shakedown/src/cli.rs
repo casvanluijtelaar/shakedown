@@ -48,6 +48,9 @@ enum Command {
         /// With --setup naming a singleplayer setup and no session running, runs the selection over up to this many games at once, 2 to 8, as many as the machine's memory holds (RUN-08, ENV-02).
         #[arg(long)]
         parallel: Option<u32>,
+        /// With --setup and no session running, starts this game client with its sound on; give it once per client (MAN-03).
+        #[arg(long)]
+        sound: Vec<String>,
     },
     /// Starts or stops the session.
     Session {
@@ -151,6 +154,9 @@ enum SessionAction {
     Start {
         #[arg(long)]
         setup: String,
+        /// Starts this game client with its sound on; give it once per client. Every other one is silent (MAN-03).
+        #[arg(long)]
+        sound: Vec<String>,
     },
     /// Stops the session and returns when nothing of it runs (SES-07).
     Stop,
@@ -249,10 +255,10 @@ fn dispatch(cli: &Cli) -> Result<u8, CliError> {
             Ok(0)
         }
         Command::Session {
-            action: SessionAction::Start { setup },
+            action: SessionAction::Start { setup, sound },
         } => {
             let project = ops::project(given)?;
-            let spec = ops::spec(&project, setup)?;
+            let spec = ops::spec_with_sound(&project, setup, sound)?;
             let mut conn = client::connect()?;
             let last = conn.request(
                 &Request::SessionStart {
@@ -304,7 +310,8 @@ fn dispatch(cli: &Cli) -> Result<u8, CliError> {
             each_setup: false,
             repeat: 1,
             parallel: None,
-        } if ids == &["stop"] && tags.is_empty() && setup.is_none() => run_stop(cli, &out),
+            sound,
+        } if ids == &["stop"] && tags.is_empty() && setup.is_none() && sound.is_empty() => run_stop(cli, &out),
         Command::Run {
             each_setup: true,
             parallel: Some(n),
@@ -315,16 +322,21 @@ fn dispatch(cli: &Cli) -> Result<u8, CliError> {
             tags,
             each_setup: true,
             repeat,
+            sound,
             ..
-        } => run_each_setup(cli, &out, ids, tags, *repeat),
+        } => {
+            ops::refuse_sound_options(sound, true, false)?;
+            run_each_setup(cli, &out, ids, tags, *repeat)
+        }
         Command::Run {
             ids,
             tags,
             setup,
             repeat,
             parallel,
+            sound,
             ..
-        } => run(cli, &out, ids, tags, setup.as_deref(), *repeat, *parallel),
+        } => run(cli, &out, (ids, tags), (setup.as_deref(), sound), *repeat, *parallel),
         Command::Status => {
             let status = ops::status()?;
             if cli.json {
@@ -537,16 +549,16 @@ fn dispatch(cli: &Cli) -> Result<u8, CliError> {
 fn run(
     cli: &Cli,
     out: &Out,
-    ids: &[String],
-    tags: &[String],
-    setup: Option<&str>,
+    (ids, tags): (&[String], &[String]),
+    (setup, sound): (Option<&str>, &[String]),
     repeat: u32,
     parallel: Option<u32>,
 ) -> Result<u8, CliError> {
+    ops::refuse_sound_options(sound, false, parallel.is_some())?;
     let project = ops::project(cli.project.as_deref())?;
     let all = checks::discover(&project.tests, &project.lib)?;
     let selected = checks::select(&all, ids, tags)?;
-    let spec = setup.map(|s| ops::spec(&project, s)).transpose()?;
+    let spec = setup.map(|s| ops::spec_with_sound(&project, s, sound)).transpose()?;
     if let Some(n) = parallel {
         crate::runner::parallel::check_options(n, spec.as_ref(), false)?;
     }
@@ -559,6 +571,7 @@ fn run(
         .to_string();
     stop_on_console_event(&run_id);
     let running = ops::session_of(conn.request(&Request::SessionInfo, |_| {})?);
+    ops::refuse_sound_without_start(sound, &running, spec.is_some())?;
     let mut started_here = false;
     let parallel = match (parallel, &spec) {
         (Some(workers), Some(spec)) => {

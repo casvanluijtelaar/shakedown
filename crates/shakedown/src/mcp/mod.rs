@@ -158,6 +158,9 @@ struct Empty {}
 #[serde(deny_unknown_fields)]
 struct SetupArgs {
     setup: String,
+    /// The game clients that start with their sound on (`MAN-03`).
+    #[serde(default)]
+    sound: Vec<String>,
 }
 
 #[derive(Deserialize)]
@@ -178,6 +181,9 @@ struct Selection {
     /// Runs the selection over up to this many games at once (`RUN-08`).
     #[serde(default)]
     parallel: Option<i64>,
+    /// The game clients of the session the run starts whose sound is on (`MAN-03`).
+    #[serde(default)]
+    sound: Vec<String>,
 }
 
 #[derive(Deserialize)]
@@ -359,7 +365,7 @@ impl Server {
             }
             "session_start" => {
                 let a: SetupArgs = args(name, arguments)?;
-                self.session_start(&a.setup, ctx).await
+                self.session_start(&a.setup, &a.sound, ctx).await
             }
             "session_stop" => {
                 args::<Empty>(name, arguments)?;
@@ -497,9 +503,14 @@ impl Server {
 
     /// `session_start`: the session once it is ready or failed, or after 50 s the session as it
     /// stands, `starting`; the start goes on in the runner (`AGT-03`).
-    async fn session_start(&self, setup: &str, ctx: &RequestContext<RoleServer>) -> Result<Value, CliError> {
+    async fn session_start(
+        &self,
+        setup: &str,
+        sound: &[String],
+        ctx: &RequestContext<RoleServer>,
+    ) -> Result<Value, CliError> {
         let project = self.project()?;
-        let spec = ops::spec(&project, setup)?;
+        let spec = ops::spec_with_sound(&project, setup, sound)?;
         let (tx, mut rx) = tokio::sync::oneshot::channel();
         std::thread::spawn(move || {
             let answer = client::connect().and_then(|mut conn| {
@@ -551,10 +562,15 @@ impl Server {
                 "each_setup runs every setup a selected check names, so it takes no setup. Leave setup out, or each_setup".into(),
             ));
         }
+        ops::refuse_sound_options(&a.sound, a.each_setup, a.parallel.is_some())?;
         let project = self.project()?;
         let all = checks::discover(&project.tests, &project.lib)?;
         let selected = checks::select(&all, &a.ids, &a.tags)?;
-        let spec = a.setup.as_deref().map(|s| ops::spec(&project, s)).transpose()?;
+        let spec = a
+            .setup
+            .as_deref()
+            .map(|s| ops::spec_with_sound(&project, s, &a.sound))
+            .transpose()?;
         if let Some(n) = a.parallel {
             let n = u32::try_from(n).unwrap_or(0);
             crate::runner::parallel::check_options(n, spec.as_ref(), a.each_setup)?;
@@ -570,6 +586,7 @@ impl Server {
         })
         .await
         .map(|v| (v[0].clone(), v[1].as_str().unwrap_or_default().to_string()))?;
+        ops::refuse_sound_without_start(&a.sound, &running, spec.is_some())?;
         let parallel = match (a.parallel, &spec) {
             (Some(workers), Some(spec)) => {
                 ops::refuse_session_for_parallel(&running)?;

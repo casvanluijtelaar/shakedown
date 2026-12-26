@@ -24,10 +24,10 @@ Without `--json`, output is short lines of text for a person. Its wording may ch
 | Command | Does | MCP tool |
 |---|---|---|
 | `shakedown status` | The runner, the session and its machines with each machine's health, the active run and, with `--json`, the last reload. While a parallel run runs, each worker with its session, its state, the check it runs and its `p1`, in place of the session. Shows a failed start until the next `session start` or `session stop`. Works with no runner, and with one that does not answer. | `status` |
-| `shakedown session start --setup <name>` | Checks the environment, starts a session and returns when it is `ready` or `failed` ([Starting a session, and when it fails](starting-and-failed-starts.md)). | `session_start` |
+| `shakedown session start --setup <name> [--sound <machine>]...` | Checks the environment, starts a session and returns when it is `ready` or `failed` ([Starting a session, and when it fails](starting-and-failed-starts.md)). `--sound` starts a game client with its sound on ([Hearing a client](handing-over.md#hearing-a-client)). | `session_start` |
 | `shakedown session stop` | Stops the session and returns when nothing of it runs. During a run, stops the run first. Clears a failed start that `status` still shows, and exits 0. | `session_stop` |
 | `shakedown list [<id>...] [--tag <tag>]...` | Lists checks from the files, with no runner, each selected check once. A check with a header mistake is listed with it. | `list_checks` |
-| `shakedown run [<id>...] [--tag <tag>]... [--setup <name> \| --each-setup] [--repeat <n>] [--parallel <n>]` | Runs the selection and returns when the run ends, printing one line per check execution ([Running checks](running-checks.md)). With `--setup` and no session, starts one and stops it after, unless a check handed it over. `--each-setup`, with no session, runs in each setup a selected check names. `--repeat` runs each check `n` times. `--parallel`, with `--setup` naming a singleplayer setup and no session, runs over up to `n` games at once ([Parallel runs](parallel-runs.md)). | `run_start`, `run_status`, `run_result` |
+| `shakedown run [<id>...] [--tag <tag>]... [--setup <name> \| --each-setup] [--repeat <n>] [--parallel <n>] [--sound <machine>]...` | Runs the selection and returns when the run ends, printing one line per check execution ([Running checks](running-checks.md)). With `--setup` and no session, starts one and stops it after, unless a check handed it over. `--each-setup`, with no session, runs in each setup a selected check names. `--repeat` runs each check `n` times. `--parallel`, with `--setup` naming a singleplayer setup and no session, runs over up to `n` games at once ([Parallel runs](parallel-runs.md)). `--sound`, with `--setup` and no session, starts that game client with its sound on ([Hearing a client](handing-over.md#hearing-a-client)). | `run_start`, `run_status`, `run_result` |
 | `shakedown run stop` | Stops the active run and returns once its result file is written ([Running a suite unattended](unattended-runs.md)). | `run_stop` |
 | `shakedown reset` | Resets the session in place ([Resetting by hand](scenes-resets-and-cleanups.md#resetting-by-hand)). | `reset` |
 | `shakedown reload [<file>...]` | Reloads changed files at the level they need; on a broken session, restarts the game ([Reloading changed mod files](reloading.md)). | `reload` |
@@ -52,6 +52,7 @@ Without `--json`, output is short lines of text for a person. Its wording may ch
 | `run --repeat` | 1 | 1 to 100 |
 | `run --setup`, `run --each-setup` | - | not both |
 | `run --parallel` | one game | 2 to 8; needs `--setup` naming a singleplayer setup; not with `--each-setup` |
+| `session start --sound`, `run --sound` | every game client silent | a game client of the setup, late ones included; given once per client; on `run`, needs `--setup` and no session running; not with `--each-setup` or `--parallel` |
 | `exec --ceiling` | 10 | above 0, at most 600 |
 | `wait --ceiling`, `expect --ceiling` | 10 | above 0 |
 | `inspect --radius` | 50 | metres |

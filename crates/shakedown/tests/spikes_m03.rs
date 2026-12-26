@@ -43,6 +43,7 @@ async fn start(setup: &str) -> (Arc<Runner>, Arc<session::Session>) {
         base_port_file: project.base_port_file,
         project: project.root.clone(),
         lib: project.lib.clone(),
+        sound: Vec::new(),
     };
     let addon = plain(repo().join("target").join("shakedown").join("@shakedown"));
     let runner = Runner::bind(addon, None).await.unwrap();

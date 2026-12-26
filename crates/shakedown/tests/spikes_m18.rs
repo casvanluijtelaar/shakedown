@@ -44,6 +44,7 @@ async fn start(runner: &Arc<Runner>, setup: &str) -> Option<Arc<session::Session
         base_port_file: project.base_port_file,
         project: project.root.clone(),
         lib: project.lib.clone(),
+        sound: Vec::new(),
     };
     let session = session::start(runner, e2e, spec, &|m| println!("{m}")).await.unwrap();
     if session.view()["state"] != "ready" {

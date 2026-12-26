@@ -32,10 +32,10 @@ The session belongs to the runner, not to the agent: when the agent's session en
 | Tool | Input | Command | Does |
 |---|---|---|---|
 | `status` | `{}` | `shakedown status` | The runner, the session with its machines and their health, the active run, the last reload, and while a parallel run runs its `workers`. Shows a failed start until the next start or stop. |
-| `session_start` | `{"setup"}` | `shakedown session start --setup <name>` | Starts a session; returns when it is `ready` or `failed`, or after 50 s with state `starting`. |
+| `session_start` | `{"setup", "sound"?}` | `shakedown session start --setup <name>` | Starts a session; returns when it is `ready` or `failed`, or after 50 s with state `starting`. `sound`, such as `["p2"]`, names the game clients a person will listen to ([Hearing a client](handing-over.md#hearing-a-client)). |
 | `session_stop` | `{}` | `shakedown session stop` | Stops the session, or clears a failed start. |
 | `list_checks` | `{"ids"?, "tags"?}` | `shakedown list` | The checks a selection takes, from the files, with no runner: each with `id`, `name`, `tags`, `setups`, `timeout_s`, `reset` and `error`. |
-| `run_start` | `{"ids"?, "tags"?, "setup"?, "each_setup"?, "repeat"?, "parallel"?}` | `shakedown run` | Starts a run and returns its `run_id`, its state and `total` at once. `setup` with no session starts one and stops it at the end; `repeat` runs each check that many times in a row; `each_setup` runs the selection in every setup a selected check names ([Every setup, repeats and slow steps](every-setup-and-repeats.md)); `parallel`, 2 to 8, with a singleplayer `setup` and no session, runs over that many games at once, as many as memory holds ([Parallel runs](parallel-runs.md)). |
+| `run_start` | `{"ids"?, "tags"?, "setup"?, "each_setup"?, "repeat"?, "parallel"?, "sound"?}` | `shakedown run` | Starts a run and returns its `run_id`, its state and `total` at once. `setup` with no session starts one and stops it at the end; `repeat` runs each check that many times in a row; `each_setup` runs the selection in every setup a selected check names ([Every setup, repeats and slow steps](every-setup-and-repeats.md)); `parallel`, 2 to 8, with a singleplayer `setup` and no session, runs over that many games at once, as many as memory holds ([Parallel runs](parallel-runs.md)); `sound`, with `setup` and no session, names the game clients whose sound is on. |
 | `run_status` | `{"run_id", "wait_s"?}` | - | A run's state, progress, current check and outcomes so far; with `wait_s` (at most 50) it returns as soon as a check ends or the run ends. |
 | `run_result` | `{"run_id"}` | `shakedown run --json` | The result of a run that ended: the summary, each outcome with its reason, failed step and evidence path, the checks not run, repeats, `handed_over`, for a parallel run `parallel` with its workers, and `result_file`. |
 | `run_stop` | `{"run_id"}` | `shakedown run stop` | Stops a run and returns its status, state `stopped`, once its result file is written ([Running a suite unattended](unattended-runs.md)). |
@@ -69,7 +69,7 @@ unknown-machine: Session s-20261106-180721 has no machine `p9`; its machines are
 
 | Code | When |
 |---|---|
-| `bad-arguments` | An argument does not match the input schema, a ceiling or `wait_s` is above 50, values conflict (such as `each_setup` with `setup`), or the operands of `expect` do not fit its operator. |
+| `bad-arguments` | An argument does not match the input schema, a ceiling or `wait_s` is above 50, values conflict (such as `each_setup` with `setup`), `sound` names no game client of the setup or comes with `each_setup`, `parallel` or no `setup`, or the operands of `expect` do not fit its operator. |
 | `config-error` | `shakedown.toml` is missing, it or `shakedown.local.toml` is malformed, or neither names `game`; the message names the file, the key and its line. A missing `game` goes in `shakedown.local.toml`, not in the shared `shakedown.toml`. |
 | `unknown-check` | An id or a tag selects nothing; the message lists the checks or the tags that exist. |
 | `unknown-machine` | The session has no such machine. |
@@ -77,7 +77,7 @@ unknown-machine: Session s-20261106-180721 has no machine `p9`; its machines are
 | `unknown-run` | No run has that id, or, from `run_result`, the run has not ended: call `run_status`. |
 | `compile-error` | The SQF does not compile on the machine; the engine's message follows. |
 | `no-session` | The tool needs a session and none runs; the message names the start command and the setups of the project. |
-| `session-exists` | A session runs already, or one of another setup than the `setup` given to `run_start`, or one runs while `each_setup` or `parallel` asks to start its own, or a parallel run's workers run while `session_start` or `run_start` asks for a session. |
+| `session-exists` | A session runs already, or one of another setup than the `setup` given to `run_start`, or one runs while `each_setup` or `parallel` asks to start its own or `run_start` is given `sound`, or a parallel run's workers run while `session_start` or `run_start` asks for a session. |
 | `session-busy` | The session is starting or stopping, or busy with a run, a reload or a reset, or a parallel run's workers run while a tool names a machine or the session. |
 | `session-broken` | The session is broken; the reason follows. |
 | `precondition-failed` | Steam, the game, a mod folder, free disk, a port or the framework's addon is missing; every gap found follows, in one message. A mod folder that neither project file names goes in `shakedown.local.toml`. |

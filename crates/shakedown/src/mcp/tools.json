@@ -211,7 +211,10 @@
       "description": "Starts a session of a setup from shakedown.toml. Returns when it is ready or failed, or after 50 s with state starting; then follow it with status.",
       "inputSchema": {
         "type": "object", "additionalProperties": false, "required": ["setup"],
-        "properties": {"setup": {"type": "string", "description": "A setup name from shakedown.toml."}}
+        "properties": {
+          "setup": {"type": "string", "description": "A setup name from shakedown.toml."},
+          "sound": {"type": "array", "items": {"type": "string"}, "description": "The game clients, such as p2, that start with their sound on for a person who listens; every other one is silent."}
+        }
       },
       "outputSchema": {"$ref": "#/$defs/Session"}
     },
@@ -265,7 +268,8 @@
           "setup": {"type": "string"},
           "each_setup": {"type": "boolean"},
           "repeat": {"type": "integer", "minimum": 1, "maximum": 100},
-          "parallel": {"type": "integer", "description": "2 to 8 games at once; needs setup naming a singleplayer setup and no session running."}
+          "parallel": {"type": "integer", "description": "2 to 8 games at once; needs setup naming a singleplayer setup and no session running."},
+          "sound": {"type": "array", "items": {"type": "string"}, "description": "The game clients, such as p2, of the session this run starts whose sound is on, for a person the run hands over to; needs setup and no session running."}
         }
       },
       "outputSchema": {
