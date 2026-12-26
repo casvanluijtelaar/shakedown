@@ -176,6 +176,7 @@ Work found while planning that no story promises is in [deferred/](deferred/). P
 - `DEF-37` (dedicated clients can start in each other's places) waits for a measure of the start time that a fixed join order costs against `NFR-PF`; until then the docs say a check places a player it needs at a given place.
 - `DEF-43` (a parallel run pays two game starts before its other workers run checks) waits for a research round that finds why a game's start took about 70 s in the M22 demo.
 - `DEF-44` (the key that hides a hand over's list may be bound by the mod under test) waits until a project meets a clash.
+- `DEF-45` (a restarted singleplayer game reads `autotest.cfg` from its first start's profile) and `DEF-46` (the agent tools' refusals speak the command line's language) wait for the owner to choose an option; neither is known to have made a session or an agent go wrong.
 - `DEF-41` (a parallel run takes only a singleplayer setup) and `DEF-42` (a worker cannot be asked what is going on during a parallel run) wait until a project's use of M22 shows a full pass over every setup, or an agent watching a parallel run, needs them.
 - `DEF-40` (a refusal of `shakedown.toml` points at `contract/cli.md`, which a release does not ship) waits for the next milestone that changes the project file's messages; the rest of the message says what to fix.
 - `DEF-32` (a reload on a dedicated session costs a client start) and `DEF-33` (a mod's rebuild does not know its reload level) wait until a mod's reload on a dedicated session or its PBO build shows they matter.
